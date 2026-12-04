@@ -78,7 +78,7 @@ const TIPS = {
     'A big circle with a ‘✓’ icon will appear after you add your first item. Tap it to add the item’s price and quantity.',
     <><strong>Tip:</strong> Double-tap an item to delete it.</>,
     <>
-      <strong>Switch between ledgers</strong> or <strong>create a new ledger</strong> on this screen, but rename or delete ledgers in Settings.
+      <strong>Switch between ledgers</strong>, <strong>create a new ledger</strong>, or <strong>rename ledgers</strong> on this screen, but delete ledgers in Settings.
     </>,
   ],
   quantity: [<><strong>Tip:</strong> Use ‘00’ or ‘000’ on the<br />right-hand side of the keypad for faster entry.</>],
@@ -605,7 +605,25 @@ const normaliseLedgerName = (name) => name.trim().replace(/\s+/g, ' ').toLowerCa
 const ledgerWithName = (ledgers, name, exceptId) =>
   ledgers.find((l) => l.id !== exceptId && normaliseLedgerName(l.name) === normaliseLedgerName(name));
 
-function LoggerSwitcher({ open, loggers, activeLoggerId, onSelect, onCreate, newName, setNewName, error, focusNewName, onCancel }) {
+// Create, switch and rename ledgers. Changing a ledger's type and deleting it only happen in Settings.
+function LoggerSwitcher({
+  open,
+  loggers,
+  activeLoggerId,
+  onSelect,
+  onCreate,
+  newName,
+  setNewName,
+  error,
+  focusNewName,
+  onCancel,
+  editingLoggerId,
+  loggerNameDraft,
+  setLoggerNameDraft,
+  renameError,
+  onStartRename,
+  onSaveRename,
+}) {
   if (!open) return null;
   return (
     <div
@@ -644,25 +662,57 @@ function LoggerSwitcher({ open, loggers, activeLoggerId, onSelect, onCreate, new
           Switch between existing ledgers
         </p>
         <p className="text-xs mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-          You can rename or delete them in Settings.
+          You can delete or download them in Settings.
         </p>
-        <div className="flex flex-col gap-1.5 max-h-60 overflow-y-auto">
-          {loggers.map((l) => (
-            <button
-              key={l.id}
-              onClick={() => onSelect(l.id)}
-              className="flex items-center justify-between px-3 py-2.5 rounded-xl text-left"
-              style={{
-                background: l.id === activeLoggerId ? 'rgba(1,169,157,0.12)' : 'rgba(245,243,238,0.04)',
-                border: `1px solid ${l.id === activeLoggerId ? '#01A99D' : 'rgba(245,243,238,0.1)'}`,
-              }}
-            >
-              <span className="text-sm" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
-                {l.name}
-              </span>
-              {l.id === activeLoggerId && <Check size={14} color="#01A99D" />}
-            </button>
-          ))}
+        <div className="flex flex-col gap-1.5 max-h-72 overflow-y-auto">
+          {loggers.map((l) => {
+            const active = l.id === activeLoggerId;
+            return (
+              <div key={l.id}>
+                <div
+                  className="flex items-center gap-2 px-3 py-2.5 rounded-xl"
+                  style={{
+                    background: active ? 'rgba(1,169,157,0.12)' : 'rgba(245,243,238,0.04)',
+                    border: `1px solid ${active ? '#01A99D' : 'rgba(245,243,238,0.1)'}`,
+                  }}
+                >
+                  {editingLoggerId === l.id ? (
+                    <>
+                      <input
+                        value={loggerNameDraft}
+                        onChange={(e) => setLoggerNameDraft(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && onSaveRename()}
+                        autoFocus
+                        aria-label={`New name for ${l.name}`}
+                        className="flex-1 min-w-0 bg-transparent outline-none text-sm"
+                        style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}
+                      />
+                      <button onClick={onSaveRename} className="text-xs font-semibold px-2.5 py-1 -my-0.5 rounded-full shrink-0" style={{ background: '#01A99D', color: '#0F1210' }}>
+                        Save
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button onClick={() => onSelect(l.id)} className="flex-1 min-w-0 flex items-center gap-1.5 text-left">
+                        <span className="text-sm break-words min-w-0" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
+                          {l.name}
+                        </span>
+                        {active && <Check size={14} color="#01A99D" className="shrink-0" />}
+                      </button>
+                      <button onClick={() => onStartRename(l)} aria-label={`Rename ${l.name}`} className="shrink-0">
+                        <Pencil size={14} color="#7C8883" />
+                      </button>
+                    </>
+                  )}
+                </div>
+                {editingLoggerId === l.id && renameError && (
+                  <p className="text-xs mt-1.5 px-1" style={{ color: '#F87171', fontFamily: 'Manrope' }}>
+                    {renameError}
+                  </p>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -1448,7 +1498,7 @@ function DemoSettingsModal({ open, onClose }) {
       {copied && <span style={{ color: '#01A99D' }}> (copied)</span>}
     </>,
     `Sign up and link up to ${MAX_EMAILS} emails.`,
-    'Rename or delete ledgers.',
+    'Delete ledgers, or choose between the ‘income’ or ‘expenses’ type before downloading their data.',
     'Change your default currency.',
     'Revisit the introductory walkthrough or this demo.',
     'Download your ledgers as a spreadsheet (CSV) to analyse them in Excel, Google Sheets or an AI assistant.',
@@ -1490,12 +1540,6 @@ function DemoSettingsModal({ open, onClose }) {
 function SettingsScreen({
   onClose,
   loggers,
-  editingLoggerId,
-  loggerNameDraft,
-  setLoggerNameDraft,
-  renameError,
-  onStartRename,
-  onSaveRename,
   onRequestDeleteLedger,
   onSetLedgerType,
   onReplayWalkthrough,
@@ -1574,70 +1618,6 @@ function SettingsScreen({
               </div>
             </>
 
-          {/* Ledgers */}
-          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Ledgers</p>
-          <div className="flex flex-col gap-2 mb-8">
-            {loggers.map((l) => (
-              <div key={l.id}>
-                <div className="flex items-center gap-2 p-3 rounded-2xl" style={{ background: 'rgba(245,243,238,0.04)', border: '1px solid rgba(245,243,238,0.1)' }}>
-                  {editingLoggerId === l.id ? (
-                    <>
-                      <input
-                        value={loggerNameDraft}
-                        onChange={(e) => setLoggerNameDraft(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && onSaveRename()}
-                        autoFocus
-                        className="flex-1 bg-transparent outline-none text-sm"
-                        style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}
-                      />
-                      <button onClick={onSaveRename} className="text-xs font-semibold px-2.5 py-1 -my-0.5 rounded-full" style={{ background: '#01A99D', color: '#0F1210' }}>
-                        Save
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <span className="flex-1 min-w-0 truncate text-sm" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>{l.name}</span>
-                      {/* What the ledger tracks. Each option is the same size as the Save button. */}
-                      <div
-                        role="radiogroup"
-                        aria-label={`What ${l.name} tracks`}
-                        className="flex shrink-0 rounded-full -my-0.5"
-                        style={{ background: 'rgba(245,243,238,0.06)' }}
-                      >
-                        {LEDGER_TYPES.map((t) => {
-                          const on = (l.type || 'expenses') === t.id;
-                          return (
-                            <button
-                              key={t.id}
-                              role="radio"
-                              aria-checked={on}
-                              onClick={() => onSetLedgerType(l.id, t.id)}
-                              className="text-xs font-semibold px-2.5 py-1 rounded-full"
-                              style={{ background: on ? '#01A99D' : 'transparent', color: on ? '#0F1210' : '#7C8883', fontFamily: 'Manrope' }}
-                            >
-                              {t.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <button onClick={() => onStartRename(l)} aria-label={`Rename ${l.name}`}>
-                        <Pencil size={14} color="#7C8883" />
-                      </button>
-                      <button onClick={() => onRequestDeleteLedger(l.id)} aria-label={`Delete ${l.name}`}>
-                        <Trash2 size={14} color="#7C8883" />
-                      </button>
-                    </>
-                  )}
-                </div>
-                {editingLoggerId === l.id && renameError && (
-                  <p className="text-xs mt-1.5 px-1" style={{ color: '#F87171', fontFamily: 'Manrope' }}>
-                    {renameError}
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
-
           {/* Currency */}
           <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Default currency</p>
           <p className="text-[11.5px] mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
@@ -1674,6 +1654,44 @@ function SettingsScreen({
                 <Rocket size={15} color="#7C8883" /> View the demo
               </button>
             )}
+          </div>
+
+          {/* Ledgers */}
+          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Ledgers</p>
+          <div className="flex flex-col gap-2 mb-8">
+            {loggers.map((l) => (
+              <div key={l.id}>
+                <div className="flex items-center gap-2 p-3 rounded-2xl" style={{ background: 'rgba(245,243,238,0.04)', border: '1px solid rgba(245,243,238,0.1)' }}>
+                      <span className="flex-1 min-w-0 truncate text-sm" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>{l.name}</span>
+                      {/* What the ledger tracks. Each option is the same size as the rename Save button in the ledger switcher. */}
+                      <div
+                        role="radiogroup"
+                        aria-label={`What ${l.name} tracks`}
+                        className="flex shrink-0 rounded-full -my-0.5"
+                        style={{ background: 'rgba(245,243,238,0.06)' }}
+                      >
+                        {LEDGER_TYPES.map((t) => {
+                          const on = (l.type || 'expenses') === t.id;
+                          return (
+                            <button
+                              key={t.id}
+                              role="radio"
+                              aria-checked={on}
+                              onClick={() => onSetLedgerType(l.id, t.id)}
+                              className="text-xs font-semibold px-2.5 py-1 rounded-full"
+                              style={{ background: on ? '#01A99D' : 'transparent', color: on ? '#0F1210' : '#7C8883', fontFamily: 'Manrope' }}
+                            >
+                              {t.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <button onClick={() => onRequestDeleteLedger(l.id)} aria-label={`Delete ${l.name}`}>
+                        <Trash2 size={14} color="#7C8883" />
+                      </button>
+                </div>
+              </div>
+            ))}
           </div>
 
           {/* Data */}
@@ -2120,7 +2138,9 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     setShowWalkthrough(true);
   };
 
-  // ---- Ledger rename / delete ----
+  // ---- Ledger type / delete (Settings) and rename (the ledger switcher) ----
+  const setLedgerType = (id, type) => setLoggers((prev) => prev.map((l) => (l.id === id ? { ...l, type } : l)));
+
   const startRenameLedger = (l) => {
     setEditingLoggerId(l.id);
     setLoggerNameDraft(l.name);
@@ -3207,7 +3227,18 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
           onCancel={() => {
             setShowLoggerSwitcher(false);
             setNewLoggerError('');
+            setEditingLoggerId(null); // drop an unsaved rename
+            setRenameError('');
           }}
+          editingLoggerId={editingLoggerId}
+          loggerNameDraft={loggerNameDraft}
+          setLoggerNameDraft={(value) => {
+            setLoggerNameDraft(value);
+            setRenameError('');
+          }}
+          renameError={renameError}
+          onStartRename={startRenameLedger}
+          onSaveRename={saveRenameLedger}
         />
 
         <MonthYearPicker
@@ -3307,17 +3338,8 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
           <SettingsScreen
             onClose={() => setShowSettings(false)}
             loggers={loggers}
-            editingLoggerId={editingLoggerId}
-            loggerNameDraft={loggerNameDraft}
-            setLoggerNameDraft={(value) => {
-              setLoggerNameDraft(value);
-              setRenameError('');
-            }}
-            renameError={renameError}
-            onStartRename={startRenameLedger}
-            onSaveRename={saveRenameLedger}
             onRequestDeleteLedger={(id) => setLedgerPendingDelete(id)}
-            onSetLedgerType={(id, type) => setLoggers((prev) => prev.map((l) => (l.id === id ? { ...l, type } : l)))}
+            onSetLedgerType={setLedgerType}
             onReplayWalkthrough={replayWalkthrough}
             onOpenDemo={demo ? () => {} : onOpenDemo /* shown but disabled in the demo */}
             onOpenLedgerDownload={() => {
