@@ -6,6 +6,7 @@ An expenses / income logging app prototype: pick an item, enter price and quanti
 - Tap **Demo** (small underlined text at the bottom of Step 1, or **Try the demo** on the sign-in screen) to explore pre-filled data covering three years and several currencies. Nothing in the demo touches your real data.
 - Everything you log is saved in your browser's `localStorage` (keys start with `ledgerly-demo:`). Settings can download one or more ledgers as a CSV spreadsheet for analysis.
 - It can be added to a phone's home screen, where it opens full-screen with its own icon (`public/` holds the icons and `manifest.webmanifest`). On iPhone, the home-screen app keeps its data separately from Safari.
+- The built app keeps an offline copy of itself (`public/sw.js`, registered in `src/main.jsx`), so it opens with no or slow internet. When online it checks for a new version for up to 3 seconds on each launch. The offline copy holds only the app's files, never the ledgers; files left over from older versions are removed once a newer version has loaded.
 - The fonts (Manrope, Space Mono) load from Google Fonts, so they need an internet connection.
 
 ## Run it
