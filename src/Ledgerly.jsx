@@ -2657,22 +2657,28 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
             />
 
             <div className="flex items-center gap-2" style={{ marginTop: 16, marginBottom: 16 }}>
-              <button
-                onClick={() => setShowLoggerSwitcher('switch')}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium"
+              {/* One pill for ledgers, split in two: the name opens the switcher, the + opens it ready to type a new ledger's name. */}
+              <div
+                className="flex items-stretch rounded-full min-w-0 text-xs font-medium"
                 style={{ fontFamily: 'Manrope', background: 'rgba(245,243,238,0.05)', color: '#F5F3EE', border: '1px solid rgba(245,243,238,0.1)' }}
               >
-                <ArrowLeftRight size={12} color="#F5F3EE" />
-                {loggers.find((l) => l.id === activeLoggerId)?.name || 'Ledger 1'}
-              </button>
-              <button
-                onClick={() => setShowLoggerSwitcher('create')}
-                aria-label="Create a ledger"
-                className="w-[30px] h-[30px] flex items-center justify-center rounded-full"
-                style={{ background: 'rgba(245,243,238,0.05)', border: '1px solid rgba(245,243,238,0.1)' }}
-              >
-                <Plus size={12} color="#F5F3EE" />
-              </button>
+                <button
+                  onClick={() => setShowLoggerSwitcher('switch')}
+                  aria-label={`Ledger: ${loggers.find((l) => l.id === activeLoggerId)?.name || 'Ledger 1'}. Switch or rename ledgers`}
+                  className="flex items-center gap-1.5 pl-3 pr-2 py-1.5 min-w-0"
+                >
+                  <ArrowLeftRight size={12} color="#F5F3EE" className="shrink-0" />
+                  <span className="truncate">{loggers.find((l) => l.id === activeLoggerId)?.name || 'Ledger 1'}</span>
+                </button>
+                <span aria-hidden="true" className="w-px my-1.5 shrink-0" style={{ background: 'rgba(245,243,238,0.15)' }} />
+                <button
+                  onClick={() => setShowLoggerSwitcher('create')}
+                  aria-label="Create a ledger"
+                  className="flex items-center justify-center pl-2 pr-3 shrink-0"
+                >
+                  <Plus size={13} color="#F5F3EE" />
+                </button>
+              </div>
             </div>
 
             <div
