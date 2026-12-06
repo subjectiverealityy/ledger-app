@@ -3226,6 +3226,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
           error={newLoggerError}
           onCancel={() => {
             setShowLoggerSwitcher(false);
+            setNewLoggerName(''); // closing drops a half-typed new ledger name
             setNewLoggerError('');
             setEditingLoggerId(null); // drop an unsaved rename
             setRenameError('');
@@ -3477,7 +3478,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         <ConfirmModal
           open={!!ledgerPendingDelete}
           title={`Delete '${loggers.find((l) => l.id === ledgerPendingDelete)?.name || ''}'?`}
-          message="This deletes all its items and entries. This cannot be undone."
+          message={`This permanently deletes your '${loggers.find((l) => l.id === ledgerPendingDelete)?.name || ''}' ledger + all its items and entries. This action cannot be undone (consider downloading a backup first).`}
           confirmLabel="Delete"
           onCancel={() => setLedgerPendingDelete(null)}
           onConfirm={confirmDeleteLedger}
