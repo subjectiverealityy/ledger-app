@@ -2665,16 +2665,16 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                 <button
                   onClick={() => setShowLoggerSwitcher('switch')}
                   aria-label={`Ledger: ${loggers.find((l) => l.id === activeLoggerId)?.name || 'Ledger 1'}. Switch or rename ledgers`}
-                  className="flex items-center gap-1.5 pl-3 pr-2 py-1.5 min-w-0"
+                  className="flex items-center gap-1.5 pl-3 pr-2.5 py-1.5 min-w-0"
                 >
                   <ArrowLeftRight size={12} color="#F5F3EE" className="shrink-0" />
                   <span className="truncate">{loggers.find((l) => l.id === activeLoggerId)?.name || 'Ledger 1'}</span>
                 </button>
-                <span aria-hidden="true" className="w-px my-1.5 shrink-0" style={{ background: 'rgba(245,243,238,0.15)' }} />
+                <span aria-hidden="true" className="w-px shrink-0" style={{ background: 'rgba(245,243,238,0.15)' }} />
                 <button
                   onClick={() => setShowLoggerSwitcher('create')}
                   aria-label="Create a ledger"
-                  className="flex items-center justify-center pl-2 pr-3 shrink-0"
+                  className="flex items-center justify-center pl-2.5 pr-3 shrink-0"
                 >
                   <Plus size={13} color="#F5F3EE" />
                 </button>
