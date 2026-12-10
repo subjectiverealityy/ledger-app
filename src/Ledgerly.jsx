@@ -110,7 +110,6 @@ const DEMO_NOTICE ='You can’t add entries in the demo. Switch to the real app 
 const NUM_FMT = new Intl.NumberFormat('en-NG', { maximumFractionDigits: 2 });
 const DAY_FMT = new Intl.DateTimeFormat('en-NG', { weekday: 'short', day: 'numeric', month: 'short' });
 const MONTH_YEAR_FMT = new Intl.DateTimeFormat('en-NG', { month: 'long', year: 'numeric' });
-const MONTH_FMT = new Intl.DateTimeFormat('en-NG', { month: 'long' });
 
 const fmt = (n) => NUM_FMT.format(Number(n || 0));
 
@@ -3080,7 +3079,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                             <div className="flex items-center justify-between">
                               <div className="flex flex-col">
                                 <span className="text-sm font-semibold" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
-                                  {MONTH_FMT.format(m.date)}
+                                  {monthLabelOf(m.date)}
                                 </span>
                                 <button
                                   onClick={() => {
