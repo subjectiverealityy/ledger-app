@@ -1657,6 +1657,9 @@ function SettingsScreen({
 
           {/* Ledgers */}
           <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Ledgers</p>
+          <p className="text-[11.5px] mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+            Set each ledger to ‘Income’ or ‘Expenses’ before you download your data, so the right type shows in the file.
+          </p>
           <div className="flex flex-col gap-2 mb-8">
             {loggers.map((l) => (
               <div key={l.id}>
