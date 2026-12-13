@@ -1499,7 +1499,7 @@ function DemoSettingsModal({ open, onClose }) {
     `Sign up and link up to ${MAX_EMAILS} emails.`,
     'Delete ledgers, or choose between the ‘income’ or ‘expenses’ type before downloading their data.',
     'Change your default currency.',
-    'Revisit the introductory walkthrough or this demo.',
+    'Revisit the introduction or this walkthrough demo.',
     'Download your ledgers as a spreadsheet (CSV) to analyse them in Excel, Google Sheets or an AI assistant.',
     'Sign out or delete your account.',
   ];
@@ -1642,7 +1642,7 @@ function SettingsScreen({
               className="w-full flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-medium"
               style={{ background: 'rgba(245,243,238,0.04)', border: '1px solid rgba(245,243,238,0.1)', color: '#F5F3EE', fontFamily: 'Manrope' }}
             >
-              <RotateCcw size={15} color="#7C8883" /> See the walkthrough again
+              <RotateCcw size={15} color="#7C8883" /> See the introduction again
             </button>
             {onOpenDemo && (
               <button
@@ -1650,7 +1650,7 @@ function SettingsScreen({
                 className="w-full flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-medium"
                 style={{ background: 'rgba(245,243,238,0.04)', border: '1px solid rgba(245,243,238,0.1)', color: '#F5F3EE', fontFamily: 'Manrope' }}
               >
-                <Rocket size={15} color="#7C8883" /> View the demo
+                <Rocket size={15} color="#7C8883" /> View the walkthrough demo
               </button>
             )}
           </div>
@@ -1658,6 +1658,7 @@ function SettingsScreen({
           {/* Ledgers */}
           <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Ledgers</p>
           <p className="text-[11.5px] mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+            <AlertTriangle size={12} color="#01A99D" className="inline-block align-[-1.5px] mr-1" aria-hidden="true" />
             Set each ledger to ‘Income’ or ‘Expenses’ before you download your data, so the right type shows in the file.
           </p>
           <div className="flex flex-col gap-2 mb-8">
