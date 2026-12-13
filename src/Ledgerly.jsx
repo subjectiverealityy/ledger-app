@@ -132,8 +132,7 @@ const dayLabelOf = (d) => {
   return DAY_FMT.format(d);
 };
 
-// "Nullified" in the code is what people see as "void"; saved entries use that field name, so it stays.
-// Roll the (already nullified-free) daily buckets up into larger periods.
+// Roll the (already voided-free) daily buckets up into larger periods.
 const rollupOf = (dailyBuckets, keyFn) => {
   const map = new Map();
   dailyBuckets.forEach((d) => {
@@ -172,14 +171,14 @@ const EntryRow = memo(function EntryRow({ e, dayKey, showDay, defaultCurrency, d
         className="px-4 py-3 flex items-center text-sm select-none"
         style={{
           borderBottom: '1px dashed rgba(245,243,238,0.08)',
-          opacity: e.nullified ? 0.5 : 1,
+          opacity: e.voided ? 0.5 : 1,
           touchAction: 'manipulation',
         }}
       >
         <span className="flex-1 font-medium" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
           <span className="inline-flex items-center">
             {e.name}
-            {e.nullified && (
+            {e.voided && (
               <span className="ml-1.5 text-[9px] px-1.5 rounded-full uppercase" style={{ background: 'rgba(245,243,238,0.08)', color: '#7C8883' }}>
                 Void
               </span>
@@ -200,7 +199,7 @@ const EntryRow = memo(function EntryRow({ e, dayKey, showDay, defaultCurrency, d
         <span className="w-16 text-center mono-num" style={{ color: '#7C8883' }}>
           ×{e.quantity}
         </span>
-        <span className="w-24 text-right mono-num font-semibold" style={{ color: e.nullified ? '#7C8883' : '#01A99D' }}>
+        <span className="w-24 text-right mono-num font-semibold" style={{ color: e.voided ? '#7C8883' : '#01A99D' }}>
           {currencyOf(cur).symbol}
           {fmt(e.price)}
         </span>
@@ -319,7 +318,7 @@ const buildDemoEntries = ({ seed, catalog, fixedMonthly, fixedYearly, specials, 
 
   out.sort((a, b) => b.id - a.id);
   voidIndexes.forEach((i) => {
-    if (out[i]) out[i].nullified = true;
+    if (out[i]) out[i].voided = true;
   });
   return out;
 };
@@ -773,8 +772,8 @@ const MODAL_CARD_STYLE = { background: '#171C19', border: '1px solid rgba(245,24
 const pad2 = (n) => String(n).padStart(2, '0');
 const toDateInput = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
-// Opens when an active entry is double-tapped (nullified ones go to the Restore box instead).
-// Saving overwrites the entry (see saveEntryEdit in LedgerApp). The toggle at the bottom nullifies it
+// Opens when an active entry is double-tapped (voided ones go to the Restore box instead).
+// Saving overwrites the entry (see saveEntryEdit in LedgerApp). The toggle at the bottom voids it
 // instead; nothing changes until Save.
 function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
   const [name, setName] = useState('');
@@ -782,7 +781,7 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
   const [price, setPrice] = useState('');
   const [currency, setCurrency] = useState(defaultCurrency);
   const [date, setDate] = useState('');
-  const [nullify, setNullify] = useState(false);
+  const [voided, setVoided] = useState(false);
   const [pickingCurrency, setPickingCurrency] = useState(false);
 
   const resetFields = () => {
@@ -796,14 +795,14 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
   useEffect(() => {
     if (!entry) return;
     resetFields();
-    setNullify(false);
+    setVoided(false);
     setPickingCurrency(false);
   }, [entry]);
 
-  // A nullified entry can't be edited, so switching to nullified puts the fields back as they were.
-  const toggleNullify = () => {
-    if (!nullify) resetFields();
-    setNullify(!nullify);
+  // A voided entry can't be edited, so switching to voided puts the fields back as they were.
+  const toggleVoided = () => {
+    if (!voided) resetFields();
+    setVoided(!voided);
   };
 
   if (!entry) return null;
@@ -824,7 +823,7 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
     amount !== parseFloat(entry.price) ||
     currency !== (entry.currency || defaultCurrency) ||
     date !== toDateInput(new Date(entryTime(entry)));
-  const canSave = nullify || (valid && changed);
+  const canSave = voided || (valid && changed);
   const cur = currencyOf(currency);
 
   const labelCls = 'block text-[11px] uppercase tracking-[0.12em] font-semibold mb-1.5';
@@ -839,7 +838,7 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
             Edit entry
           </p>
 
-          <fieldset disabled={nullify} className="min-w-0 m-0 p-0 border-0 transition-opacity" style={{ opacity: nullify ? 0.35 : 1 }}>
+          <fieldset disabled={voided} className="min-w-0 m-0 p-0 border-0 transition-opacity" style={{ opacity: voided ? 0.35 : 1 }}>
           <label className={labelCls} style={{ color: '#7C8883' }}>
             Item
             <input value={name} onChange={(e) => setName(e.target.value)} className={`${fieldCls} mt-1.5 normal-case tracking-normal font-normal`} style={fieldStyle} />
@@ -896,10 +895,10 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
           <div className="mt-4 pt-3.5 flex items-start gap-3" style={{ borderTop: '1px solid rgba(245,243,238,0.08)' }}>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold mb-0.5" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
-                {nullify ? `Restore '${entry.name}'?` : `Void '${entry.name}'?`}
+                {voided ? `Restore '${entry.name}'?` : `Void '${entry.name}'?`}
               </p>
               <p className="text-[11px]" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-                {nullify
+                {voided
                   ? 'It will be counted in totals again.'
                   : 'It will stay in the ledger list, but will not be counted in totals. You can restore it at any time.'}
               </p>
@@ -907,15 +906,15 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
             <button
               type="button"
               role="switch"
-              aria-checked={nullify}
+              aria-checked={voided}
               aria-label="Void"
-              onClick={toggleNullify}
+              onClick={toggleVoided}
               className="relative shrink-0 w-10 h-6 rounded-full transition-colors mt-0.5"
-              style={{ background: nullify ? '#01A99D' : 'rgba(245,243,238,0.15)' }}
+              style={{ background: voided ? '#01A99D' : 'rgba(245,243,238,0.15)' }}
             >
               <span
                 className="absolute top-0.5 left-0.5 w-5 h-5 rounded-full transition-transform"
-                style={{ background: '#F5F3EE', transform: nullify ? 'translateX(16px)' : 'translateX(0)' }}
+                style={{ background: '#F5F3EE', transform: voided ? 'translateX(16px)' : 'translateX(0)' }}
               />
             </button>
           </div>
@@ -929,7 +928,7 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
               Cancel
             </button>
             <button
-              onClick={() => canSave && onSave(nullify ? { nullify: true } : { name: trimmedName, quantity: qty, price: amount, currency, date })}
+              onClick={() => canSave && onSave(voided ? { voided: true } : { name: trimmedName, quantity: qty, price: amount, currency, date })}
               disabled={!canSave}
               className="flex-1 py-2.5 rounded-xl text-sm font-semibold"
               style={{ background: '#01A99D', color: '#0F1210', fontFamily: 'Manrope', opacity: canSave ? 1 : 0.4 }}
@@ -1842,7 +1841,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   const [selectedItem, setSelectedItem] = useState(null);
   const [itemPendingDelete, setItemPendingDelete] = useState(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-  const [nullifyEntryId, setNullifyEntryId] = useState(null);
+  const [restoreEntryId, setRestoreEntryId] = useState(null);
   const [editEntryId, setEditEntryId] = useState(null);
   const [deleteEntryId, setDeleteEntryId] = useState(null);
   const [showFeedback, setShowFeedback] = useState(false);
@@ -2272,7 +2271,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
           qty ? Math.round((total / qty) * 100) / 100 : '',
           total,
           e.currency || ledgerCurrency,
-          e.nullified ? 'Yes' : 'No',
+          e.voided ? 'Yes' : 'No',
         ];
       });
   };
@@ -2472,11 +2471,11 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     [visibleEntries]
   );
 
-  // Sum of matching (non-nullified) entries, per currency, default currency first.
+  // Sum of matching (non-voided) entries, per currency, default currency first.
   const searchSums = useMemo(() => {
     const sums = {};
     visibleEntries.forEach((e) => {
-      if (e.nullified) return;
+      if (e.voided) return;
       const cur = e.currency || defaultCurrency;
       sums[cur] = (sums[cur] || 0) + (parseFloat(e.price) || 0);
     });
@@ -2497,21 +2496,21 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     setSearchQuery('');
   };
 
-  const nullifyTarget = entries.find((e) => e.id === nullifyEntryId) || null;
+  const restoreTarget = entries.find((e) => e.id === restoreEntryId) || null;
 
-  // Active entries are nullified from the Edit box; this box only restores (or deletes) nullified ones.
+  // Active entries are voided from the Edit box; this box only restores (or deletes) voided ones.
   const restoreEntry = () => {
-    setEntries((prev) => prev.map((e) => (e.id === nullifyEntryId ? { ...e, nullified: false } : e)));
-    setNullifyEntryId(null);
+    setEntries((prev) => prev.map((e) => (e.id === restoreEntryId ? { ...e, voided: false } : e)));
+    setRestoreEntryId(null);
   };
 
-  // Double-tap: nullified entries go straight to the Restore / Delete box, others to the Edit box.
+  // Double-tap: voided entries go straight to the Restore / Delete box, others to the Edit box.
   // Reads entries through a ref so the callback stays the same and the memoised rows don't all re-render.
   const entriesRef = useRef(entries);
   entriesRef.current = entries;
   const openEntry = useCallback((id) => {
     const entry = entriesRef.current.find((e) => e.id === id);
-    if (entry && entry.nullified) setNullifyEntryId(id);
+    if (entry && entry.voided) setRestoreEntryId(id);
     else setEditEntryId(id);
   }, []);
 
@@ -2525,11 +2524,11 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
 
   // Saving overwrites the entry. A new date keeps the original's time of day (never later than now),
   // and the entry moves to its place in the list.
-  const saveEntryEdit = ({ nullify, name, quantity, price, currency, date }) => {
+  const saveEntryEdit = ({ voided, name, quantity, price, currency, date }) => {
     const original = editTarget;
     if (!original) return;
-    if (nullify) {
-      setEntries((prev) => prev.map((e) => (e.id === original.id ? { ...e, nullified: true } : e)));
+    if (voided) {
+      setEntries((prev) => prev.map((e) => (e.id === original.id ? { ...e, voided: true } : e)));
       setEditEntryId(null);
       return;
     }
@@ -2547,7 +2546,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   const dailyTotals = useMemo(() => {
     const map = new Map();
     entries.forEach((e) => {
-      if (e.nullified) return; // nullified entries don't count toward any totals
+      if (e.voided) return; // voided entries don't count toward any totals
       const d = new Date(entryTime(e));
       const key = d.toDateString();
       const cur = e.currency || defaultCurrency;
@@ -3308,18 +3307,18 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         <EditEntryModal entry={editTarget} defaultCurrency={defaultCurrency} onCancel={() => setEditEntryId(null)} onSave={saveEntryEdit} />
 
         <ConfirmModal
-          open={!!nullifyTarget}
-          title={`Restore '${nullifyTarget ? nullifyTarget.name : ''}'?`}
+          open={!!restoreTarget}
+          title={`Restore '${restoreTarget ? restoreTarget.name : ''}'?`}
           message="It will be counted in totals again."
           confirmLabel="Restore"
           cancelLabel="Delete instead"
           cancelDanger
           onCancel={() => {
             // The left button is Delete, confirmed in its own box.
-            setDeleteEntryId(nullifyEntryId);
-            setNullifyEntryId(null);
+            setDeleteEntryId(restoreEntryId);
+            setRestoreEntryId(null);
           }}
-          onDismiss={() => setNullifyEntryId(null)}
+          onDismiss={() => setRestoreEntryId(null)}
           onConfirm={restoreEntry}
         />
 
