@@ -901,11 +901,11 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
               aria-checked={voided}
               aria-label="Void"
               onClick={toggleVoided}
-              className="relative shrink-0 w-10 h-6 rounded-full transition-colors"
+              className="relative shrink-0 w-9 h-5 rounded-full transition-colors before:absolute before:-inset-2.5"
               style={{ background: voided ? '#01A99D' : 'rgba(245,243,238,0.15)' }}
             >
               <span
-                className="absolute top-0.5 left-0.5 w-5 h-5 rounded-full transition-transform"
+                className="absolute top-0.5 left-0.5 w-4 h-4 rounded-full transition-transform"
                 style={{ background: '#F5F3EE', transform: voided ? 'translateX(16px)' : 'translateX(0)' }}
               />
             </button>
