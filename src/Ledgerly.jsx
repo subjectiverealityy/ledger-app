@@ -88,7 +88,7 @@ const TIPS = {
   ],
   ledger: [
     <>You can <strong>search past entries</strong> here and <strong>compare per-unit prices</strong>.</>,
-    <><strong>Tip:</strong> Double-tap an entry to edit or cancel it.</>,
+    <><strong>Tip:</strong> Double-tap an entry to edit or void it.</>,
   ],
   totals: [
     'Here, you can see the daily, monthly and yearly totals of your selected ledger.',
@@ -132,6 +132,7 @@ const dayLabelOf = (d) => {
   return DAY_FMT.format(d);
 };
 
+// "Nullified" in the code is what people see as "void"; saved entries use that field name, so it stays.
 // Roll the (already nullified-free) daily buckets up into larger periods.
 const rollupOf = (dailyBuckets, keyFn) => {
   const map = new Map();
@@ -895,7 +896,7 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
           <div className="mt-4 pt-3.5 flex items-start gap-3" style={{ borderTop: '1px solid rgba(245,243,238,0.08)' }}>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold mb-0.5" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
-                {nullify ? `Restore '${entry.name}'?` : `Nullify '${entry.name}'?`}
+                {nullify ? `Restore '${entry.name}'?` : `Void '${entry.name}'?`}
               </p>
               <p className="text-[11px]" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
                 {nullify
@@ -907,7 +908,7 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
               type="button"
               role="switch"
               aria-checked={nullify}
-              aria-label="Nullified"
+              aria-label="Void"
               onClick={toggleNullify}
               className="relative shrink-0 w-10 h-6 rounded-full transition-colors mt-0.5"
               style={{ background: nullify ? '#01A99D' : 'rgba(245,243,238,0.15)' }}
@@ -2279,7 +2280,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   // Several ledgers go into one file (with a Ledger column), since browsers often block a burst of separate downloads.
   const downloadLedgersCsv = async (ledgers) => {
     if (!ledgers.length) return;
-    const header = ['Ledger', 'Type', 'Date', 'Time', 'Item', 'Quantity', 'Unit price', 'Total price', 'Currency', 'Nullified'];
+    const header = ['Ledger', 'Type', 'Date', 'Time', 'Item', 'Quantity', 'Unit price', 'Total price', 'Currency', 'Void'];
     const rows = [];
     for (const ledger of ledgers) rows.push(...(await ledgerCsvRows(ledger)));
     const csv = [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
