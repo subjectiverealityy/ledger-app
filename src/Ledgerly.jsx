@@ -718,15 +718,14 @@ function LoggerSwitcher({
   );
 }
 
-// onDismiss (tapping outside) defaults to onCancel; pass it when the left button does something else, like Delete.
-// cancelDanger / confirmDanger style that button as destructive (red), for when it deletes something.
-function ConfirmModal({ open, title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', cancelDanger = false, confirmDanger = false, onCancel, onConfirm, onDismiss = onCancel }) {
+// confirmDanger styles the confirm button as destructive (red), for when it deletes something.
+function ConfirmModal({ open, title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', confirmDanger = false, onCancel, onConfirm }) {
   if (!open) return null;
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center px-6"
       style={{ background: 'rgba(0,0,0,0.6)' }}
-      onClick={onDismiss}
+      onClick={onCancel}
     >
       <div
         className="w-full max-w-xs rounded-2xl p-5"
@@ -743,11 +742,7 @@ function ConfirmModal({ open, title, message, confirmLabel = 'Confirm', cancelLa
           <button
             onClick={onCancel}
             className="flex-1 py-2.5 rounded-xl text-sm font-medium"
-            style={
-              cancelDanger
-                ? { background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.3)', color: '#F87171', fontFamily: 'Manrope' }
-                : { background: 'rgba(245,243,238,0.06)', color: '#F5F3EE', fontFamily: 'Manrope' }
-            }
+            style={{ background: 'rgba(245,243,238,0.06)', color: '#F5F3EE', fontFamily: 'Manrope' }}
           >
             {cancelLabel}
           </button>
@@ -782,6 +777,7 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
   const [currency, setCurrency] = useState(defaultCurrency);
   const [date, setDate] = useState('');
   const [voided, setVoided] = useState(false);
+  const [showVoidInfo, setShowVoidInfo] = useState(false); // the full explanation of void
   const [pickingCurrency, setPickingCurrency] = useState(false);
 
   const resetFields = () => {
@@ -796,6 +792,7 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
     if (!entry) return;
     resetFields();
     setVoided(false);
+    setShowVoidInfo(false);
     setPickingCurrency(false);
   }, [entry]);
 
@@ -830,8 +827,10 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
   const fieldStyle = { background: 'rgba(245,243,238,0.04)', border: '1px solid rgba(245,243,238,0.1)', color: '#F5F3EE', fontFamily: 'Manrope' };
   const fieldCls = 'w-full rounded-xl px-3 py-2.5 text-sm outline-none';
 
+  // The scrollbar's space is always reserved (on both sides, to stay centred), so the box doesn't jump
+  // sideways when its height changes and a scrollbar comes or goes.
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.6)' }} onClick={onCancel}>
+    <div className="fixed inset-0 z-50 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.6)', scrollbarGutter: 'stable both-edges' }} onClick={onCancel}>
       <div className="min-h-full flex items-center justify-center px-6 py-10">
         <div className="w-full max-w-xs rounded-2xl p-5" style={MODAL_CARD_STYLE} onClick={(e) => e.stopPropagation()}>
           <p className="text-sm font-semibold mb-4" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
@@ -892,24 +891,17 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
           </label>
           </fieldset>
 
-          <div className="mt-4 pt-3.5 flex items-start gap-3" style={{ borderTop: '1px solid rgba(245,243,238,0.08)' }}>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold mb-0.5" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
-                {voided ? `Restore '${entry.name}'?` : `Void '${entry.name}'?`}
-              </p>
-              <p className="text-[11px]" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-                {voided
-                  ? 'It will be counted in totals again.'
-                  : 'It will stay in the ledger list, but will not be counted in totals. You can restore it at any time.'}
-              </p>
-            </div>
+          <div className="mt-4 pt-3.5 flex items-center gap-3" style={{ borderTop: '1px solid rgba(245,243,238,0.08)' }}>
+            <p className="flex-1 min-w-0 text-xs font-semibold break-words" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
+              {voided ? `Restore '${entry.name}'?` : `Void '${entry.name}'?`}
+            </p>
             <button
               type="button"
               role="switch"
               aria-checked={voided}
               aria-label="Void"
               onClick={toggleVoided}
-              className="relative shrink-0 w-10 h-6 rounded-full transition-colors mt-0.5"
+              className="relative shrink-0 w-10 h-6 rounded-full transition-colors"
               style={{ background: voided ? '#01A99D' : 'rgba(245,243,238,0.15)' }}
             >
               <span
@@ -917,6 +909,36 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
                 style={{ background: '#F5F3EE', transform: voided ? 'translateX(16px)' : 'translateX(0)' }}
               />
             </button>
+          </div>
+          <div className="text-[11px] mt-1.5" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+            {voided ? (
+              <p>If you restore, this entry will be counted in totals again.</p>
+            ) : (
+              <>
+                <p>
+                  Ledgers can tell stories. Use void to keep a record of a transaction that was supposed to happen but didn’t work out or shouldn’t count, like...
+                </p>
+                {showVoidInfo && (
+                  <>
+                    <ul className="list-disc pl-4 my-1">
+                      <li>Money you sent that bounced back.</li>
+                      <li>A customer who paid but later got a refund.</li>
+                      <li>An entry you added in the wrong ledger.</li>
+                    </ul>
+                    <p>It will stay in the ledger but will not be counted in totals - and you can restore it at any time.</p>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowVoidInfo((open) => !open)}
+                  aria-expanded={showVoidInfo}
+                  className="py-1 font-semibold underline underline-offset-2"
+                  style={{ color: '#01A99D' }}
+                >
+                  {showVoidInfo ? 'Show less' : 'Show more'}
+                </button>
+              </>
+            )}
           </div>
 
           <div className="flex gap-2.5 mt-4">
@@ -1843,7 +1865,6 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [restoreEntryId, setRestoreEntryId] = useState(null);
   const [editEntryId, setEditEntryId] = useState(null);
-  const [deleteEntryId, setDeleteEntryId] = useState(null);
   const [showFeedback, setShowFeedback] = useState(false);
   // When feedback goes to a form service (e.g. Formspree), show "sent" or "couldn't send" here.
   const feedbackToast = useTimedToast();
@@ -2498,13 +2519,13 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
 
   const restoreTarget = entries.find((e) => e.id === restoreEntryId) || null;
 
-  // Active entries are voided from the Edit box; this box only restores (or deletes) voided ones.
+  // Active entries are voided from the Edit box; this box only restores voided ones. Entries can't be deleted.
   const restoreEntry = () => {
     setEntries((prev) => prev.map((e) => (e.id === restoreEntryId ? { ...e, voided: false } : e)));
     setRestoreEntryId(null);
   };
 
-  // Double-tap: voided entries go straight to the Restore / Delete box, others to the Edit box.
+  // Double-tap: voided entries go straight to the Restore box, others to the Edit box.
   // Reads entries through a ref so the callback stays the same and the memoised rows don't all re-render.
   const entriesRef = useRef(entries);
   entriesRef.current = entries;
@@ -2515,12 +2536,6 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   }, []);
 
   const editTarget = entries.find((e) => e.id === editEntryId) || null;
-  const deleteTarget = entries.find((e) => e.id === deleteEntryId) || null;
-
-  const deleteEntry = () => {
-    setEntries((prev) => prev.filter((e) => e.id !== deleteEntryId));
-    setDeleteEntryId(null);
-  };
 
   // Saving overwrites the entry. A new date keeps the original's time of day (never later than now),
   // and the entry moves to its place in the list.
@@ -3294,31 +3309,15 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
           </div>
         )}
 
-        <ConfirmModal
-          open={!!deleteTarget}
-          title={`Delete '${deleteTarget ? deleteTarget.name : ''}'?`}
-          message="It will be removed from the ledger. This cannot be undone."
-          confirmLabel="Yes, delete"
-          confirmDanger
-          onCancel={() => setDeleteEntryId(null)}
-          onConfirm={deleteEntry}
-        />
-
         <EditEntryModal entry={editTarget} defaultCurrency={defaultCurrency} onCancel={() => setEditEntryId(null)} onSave={saveEntryEdit} />
 
         <ConfirmModal
           open={!!restoreTarget}
           title={`Restore '${restoreTarget ? restoreTarget.name : ''}'?`}
-          message="It will be counted in totals again."
+          message="If you restore, this entry will be counted in totals again."
           confirmLabel="Restore"
-          cancelLabel="Delete instead"
-          cancelDanger
-          onCancel={() => {
-            // The left button is Delete, confirmed in its own box.
-            setDeleteEntryId(restoreEntryId);
-            setRestoreEntryId(null);
-          }}
-          onDismiss={() => setRestoreEntryId(null)}
+          cancelLabel="Keep it void"
+          onCancel={() => setRestoreEntryId(null)}
           onConfirm={restoreEntry}
         />
 
@@ -3489,6 +3488,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
           title={`Delete '${loggers.find((l) => l.id === ledgerPendingDelete)?.name || ''}'?`}
           message={`This permanently deletes your '${loggers.find((l) => l.id === ledgerPendingDelete)?.name || ''}' ledger + all its items and entries. This action cannot be undone (consider downloading a backup first).`}
           confirmLabel="Delete"
+          confirmDanger
           onCancel={() => setLedgerPendingDelete(null)}
           onConfirm={confirmDeleteLedger}
         />
@@ -3498,6 +3498,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
           title="Delete your account?"
           message="This permanently deletes every ledger, everything in them and your linked emails. Consider downloading your ledgers first."
           confirmLabel="Delete everything"
+          confirmDanger
           onCancel={() => setShowDeleteAccount(false)}
           onConfirm={confirmDeleteAccount}
         />
