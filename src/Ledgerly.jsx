@@ -1839,6 +1839,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
 
   const [query1, setQuery1] = useState('');
+  const itemSearchRef = useRef(null); // Step 1's search box
   const [selectedItem, setSelectedItem] = useState(null);
   const [itemPendingDelete, setItemPendingDelete] = useState(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
@@ -2683,6 +2684,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
             >
               <Search size={16} color="#F5F3EE" />
               <input
+                ref={itemSearchRef}
                 value={query1}
                 onChange={(e) => setQuery1(e.target.value)}
                 onKeyDown={(e) => {
@@ -2696,20 +2698,29 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                   else addNewItem();
                 }}
                 enterKeyHint="done"
-                placeholder="Search items or add an item"
+                placeholder="Type here to add an item or search items"
                 className="item-search flex-1 bg-transparent outline-none text-sm"
                 style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}
               />
             </div>
 
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* Same height as the item chips. Items are added by typing in the search box, so this just goes there. */}
+              <button
+                onClick={() => itemSearchRef.current?.focus()}
+                aria-label="Add an item"
+                className="flex items-center justify-center rounded-full shrink-0"
+                style={{ width: 42, height: 42, background: '#01A99D' }}
+              >
+                <Plus size={18} color="#0F1210" strokeWidth={3} />
+              </button>
               {showAddChip && (
                 <button
                   onClick={addNewItem}
-                  className="px-4 py-2.5 rounded-full text-sm font-medium flex items-center gap-1.5 border"
+                  className="px-4 py-2.5 rounded-full text-sm font-medium border"
                   style={{ borderColor: '#01A99D', color: '#01A99D', fontFamily: 'Manrope' }}
                 >
-                  <Plus size={14} /> Add "{query1.trim()}"
+                  Add "{query1.trim()}"
                 </button>
               )}
               {filteredItems.map((name) => (
@@ -2723,7 +2734,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
               ))}
               {filteredItems.length === 0 && !showAddChip && (
                 <p className="text-sm" style={{ color: '#7C8883' }}>
-                  No items yet. Type to add a new item.
+                  No items yet
                 </p>
               )}
             </div>
@@ -3600,6 +3611,8 @@ const GLOBAL_STYLES = `
   @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap');
   .mono-num { font-family: 'Space Mono', monospace; }
   .item-search::placeholder, .feedback-input::placeholder, .app-input::placeholder { color: #7C8883; opacity: 1; }
+  .item-search::placeholder { font-size: 12px; } /* so the whole hint fits on 320px-wide phones */
+  .item-search:placeholder-shown { text-overflow: ellipsis; }
   * { -webkit-tap-highlight-color: transparent; }
   @keyframes tipIn { from { opacity: 0; margin-top: -8px; } to { opacity: 1; margin-top: 0; } }
   .tip-toast { animation: tipIn 0.25s ease-out; }
