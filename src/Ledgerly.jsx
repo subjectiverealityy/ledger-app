@@ -1819,7 +1819,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   const demoToast = useTimedToast(); // the demo's "can't add entries" notice
 
   const [loaded, setLoaded] = useState(false);
-  const [screen, setScreen] = useState(1);
+  const [screen, setScreen] = useState(4); // the app opens on the ledger; 1-3 are the steps of a new entry, 5 is totals
   const [items, setItems] = useState([]);
   const [entries, setEntries] = useState([]);
 
@@ -2194,7 +2194,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     const next = activeLoggers.find((l) => l.id !== id);
     if (!next) return;
     setLoggers((prev) => prev.map((l) => (l.id === id ? { ...l, archived: true } : l)));
-    if (id === activeLoggerId) await switchLogger(next.id);
+    if (id === activeLoggerId) await switchLogger(next.id, undefined, screen === 4);
   };
 
   const unarchiveLedger = (id) => setLoggers((prev) => prev.map((l) => (l.id === id ? { ...l, archived: false } : l)));
@@ -2226,7 +2226,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     setUserCurrency(null);
     setShowDeleteAccount(false);
     setShowSettings(false);
-    setScreen(1);
+    setScreen(4);
     setQuery1('');
     setSelectedItem(null);
     setPrice('');
@@ -2942,18 +2942,18 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
 
             <div className={`${searchOpen ? '' : 'mt-2 '}mb-5 flex gap-2.5`}>
               <button
-                onClick={resetFlow}
-                className="flex-1 py-3 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2"
-                style={{ background: '#01A99D', color: '#0F1210', fontFamily: 'Manrope' }}
-              >
-                <ChevronLeft size={16} strokeWidth={3} /> New Entry
-              </button>
-              <button
                 onClick={() => setScreen(5)}
                 className="flex-1 py-3 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 border"
                 style={{ borderColor: 'rgba(245,243,238,0.15)', color: '#F5F3EE', fontFamily: 'Manrope' }}
               >
                 <Calendar size={16} strokeWidth={2.5} /> View Totals
+              </button>
+              <button
+                onClick={resetFlow}
+                className="flex-1 py-3 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2"
+                style={{ background: '#01A99D', color: '#0F1210', fontFamily: 'Manrope' }}
+              >
+                New Entry <ChevronRight size={16} strokeWidth={3} />
               </button>
             </div>
 
@@ -2967,9 +2967,9 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                 <span className="w-24 text-right">Price</span>
               </div>
 
-              {entries.length === 0 && (
+              {loaded && entries.length === 0 && (
                 <p className="px-4 py-8 text-sm text-center" style={{ color: '#7C8883' }}>
-                  Nothing logged yet.
+                  No entries yet
                 </p>
               )}
 
@@ -3042,7 +3042,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
             >
               {dailyTotals.length === 0 && (
                 <p className="px-4 py-8 text-sm text-center" style={{ color: '#7C8883' }}>
-                  Nothing logged yet.
+                  No entries yet
                 </p>
               )}
 
