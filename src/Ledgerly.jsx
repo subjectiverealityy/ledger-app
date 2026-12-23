@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
-import { Archive, ArchiveRestore, Search, Check, Delete, Plus, Minus, ChevronDown, ChevronLeft, ChevronRight, Calendar, NotebookText, ArrowLeftRight, Settings, Pencil, Trash2, X, Download, AlertTriangle, LogIn, LogOut, UserPlus, RotateCcw, Rocket, Copy, CalendarDays, CalendarRange, CalendarSearch, ArrowUp } from 'lucide-react';
+import { Archive, ArchiveRestore, Search, Check, Delete, Plus, Minus, ChevronDown, ChevronLeft, ChevronRight, Calendar, NotebookText, Settings, Pencil, Trash2, X, Download, AlertTriangle, LogIn, LogOut, UserPlus, RotateCcw, Rocket, Copy, CalendarDays, CalendarRange, CalendarSearch, ArrowUp } from 'lucide-react';
 
 // Where feedback emails are sent. Set this to your real address.
 const FEEDBACK_EMAIL = 'oge.o.onuora@gmail.com';
@@ -78,7 +78,7 @@ const TIPS = {
     'A big circle with a ‘✓’ icon will appear after you add your first item. Tap it to add the item’s price and quantity.',
     <><strong>Tip:</strong> Double-tap an item to delete it.</>,
     <>
-      <strong>Switch between ledgers</strong>, <strong>create a new ledger</strong>, or <strong>rename ledgers</strong> on this screen, but archive ledgers in Settings.
+      Tap the ledger’s name at the top to <strong>switch between ledgers</strong>, <strong>create a new ledger</strong>, or <strong>rename ledgers</strong>. You can archive ledgers in Settings.
     </>,
   ],
   quantity: [<><strong>Tip:</strong> Use ‘00’ or ‘000’ on the<br />right-hand side of the keypad for faster entry.</>],
@@ -617,7 +617,6 @@ function LoggerSwitcher({
   newName,
   setNewName,
   error,
-  focusNewName,
   onCancel,
   editingLoggerId,
   loggerNameDraft,
@@ -643,7 +642,6 @@ function LoggerSwitcher({
         </p>
         <div className={`flex gap-2 ${error ? 'mb-2' : 'mb-5'}`}>
           <input
-            autoFocus={focusNewName}
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && onCreate()}
@@ -1829,7 +1827,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   const activeLoggers = loggers.filter((l) => !l.archived); // never empty: the last one can't be archived
   const archivedLoggers = loggers.filter((l) => l.archived);
   const [activeLoggerId, setActiveLoggerId] = useState('default');
-  const [showLoggerSwitcher, setShowLoggerSwitcher] = useState(false); // false | 'switch' | 'create' ('create' puts the cursor in the name box)
+  const [showLoggerSwitcher, setShowLoggerSwitcher] = useState(false);
   const [newLoggerName, setNewLoggerName] = useState('');
   const [newLoggerError, setNewLoggerError] = useState('');
 
@@ -2101,14 +2099,21 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     storage.set(`ledgerly-currency-${activeLoggerId}`, defaultCurrency, false).catch(() => {});
   }, [defaultCurrency, loaded, activeLoggerId, isSwitchingLogger]);
 
-  const switchLogger = async (id, fallbackCurrency = userCurrency || 'NGN') => {
+  // Goes to Step 1 of the other ledger, or with stayOnLedger, to its entries.
+  const switchLogger = async (id, fallbackCurrency = userCurrency || 'NGN', stayOnLedger = false) => {
     if (id === activeLoggerId) {
       setShowLoggerSwitcher(false);
       return;
     }
     setIsSwitchingLogger(true); // suppress the save effects below until the new logger's data has fully landed
     setActiveLoggerId(id);
-    setScreen(1);
+    if (stayOnLedger) {
+      // Start at the top of the new list, with no search left over from the last one.
+      setSearchOpen(false);
+      setSearchQuery('');
+      setRowLimit(60);
+      if (logScrollRef.current) logScrollRef.current.scrollTop = 0;
+    } else setScreen(1);
     setQuery1('');
     setSelectedItem(null);
     setPrice('');
@@ -2491,6 +2496,20 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     if (t.scrollHeight - t.scrollTop - t.clientHeight < 400) setLimit((l) => (l < total ? l + step : l));
   };
 
+  // The title of Step 1 and the ledger: the open ledger's name, which opens the ledger switcher.
+  const ledgerName = loggers.find((l) => l.id === activeLoggerId)?.name || 'Ledger 1';
+  const ledgerTitle = (
+    <button
+      onClick={() => setShowLoggerSwitcher(true)}
+      aria-label={`Ledger: ${ledgerName}. Switch, create or rename ledgers`}
+      className="flex items-center gap-1 px-2 py-1 -my-1"
+      style={{ maxWidth: 'min(200px, calc(100vw - 120px))' }}
+    >
+      <span className="truncate">{ledgerName}</span>
+      <ChevronDown size={16} color="#01A99D" strokeWidth={2.5} className="shrink-0" />
+    </button>
+  );
+
   const toggleSearch = () => {
     setSearchOpen((o) => !o);
     setSearchQuery('');
@@ -2629,7 +2648,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         {screen === 1 && (
           <div className="flex-1 flex flex-col px-5 pb-32">
             <TopBar
-              title="Select an item"
+              title={ledgerTitle}
               step={1}
               left={
                 <button
@@ -2653,34 +2672,9 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
               }
             />
 
-            <div className="flex items-center gap-2" style={{ marginTop: 16, marginBottom: 16 }}>
-              {/* One pill for ledgers, split in two: the name opens the switcher, the + opens it ready to type a new ledger's name. */}
-              <div
-                className="flex items-stretch rounded-full min-w-0 text-xs font-medium"
-                style={{ fontFamily: 'Manrope', background: 'rgba(245,243,238,0.05)', color: '#F5F3EE', border: '1px solid rgba(245,243,238,0.1)' }}
-              >
-                <button
-                  onClick={() => setShowLoggerSwitcher('switch')}
-                  aria-label={`Ledger: ${loggers.find((l) => l.id === activeLoggerId)?.name || 'Ledger 1'}. Switch or rename ledgers`}
-                  className="flex items-center gap-1.5 pl-3 pr-2.5 py-1.5 min-w-0"
-                >
-                  <ArrowLeftRight size={12} color="#F5F3EE" className="shrink-0" />
-                  <span className="truncate">{loggers.find((l) => l.id === activeLoggerId)?.name || 'Ledger 1'}</span>
-                </button>
-                <span aria-hidden="true" className="w-px shrink-0" style={{ background: 'rgba(245,243,238,0.15)' }} />
-                <button
-                  onClick={() => setShowLoggerSwitcher('create')}
-                  aria-label="Create a ledger"
-                  className="flex items-center justify-center pl-2.5 pr-3 shrink-0"
-                >
-                  <Plus size={13} color="#F5F3EE" />
-                </button>
-              </div>
-            </div>
-
             <div
               className="flex items-center gap-2 rounded-2xl px-4 py-3"
-              style={{ background: 'rgba(245,243,238,0.05)', border: '1px solid rgba(245,243,238,0.08)', marginBottom: 16 }}
+              style={{ background: 'rgba(245,243,238,0.05)', border: '1px solid rgba(245,243,238,0.08)', marginTop: 8, marginBottom: 16 }}
             >
               <Search size={16} color="#F5F3EE" />
               <input
@@ -2890,7 +2884,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         {screen === 4 && (
           <div className="flex-1 min-h-0 flex flex-col px-5 pb-8">
             <TopBar
-              title={loggers.find((l) => l.id === activeLoggerId)?.name || 'Ledger 1'}
+              title={ledgerTitle}
               stepLabel="Ledger"
               left={
                 <button
@@ -3225,11 +3219,10 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         />
 
         <LoggerSwitcher
-          open={!!showLoggerSwitcher}
-          focusNewName={showLoggerSwitcher === 'create'}
+          open={showLoggerSwitcher}
           loggers={activeLoggers}
           activeLoggerId={activeLoggerId}
-          onSelect={switchLogger}
+          onSelect={(id) => switchLogger(id, undefined, screen === 4) /* switching from the ledger shows the other ledger */}
           onCreate={createLogger}
           newName={newLoggerName}
           setNewName={(value) => {
