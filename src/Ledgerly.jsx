@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
-import { Search, Check, Delete, Plus, Minus, ChevronLeft, ChevronRight, Calendar, NotebookText, ArrowLeftRight, Settings, Pencil, Trash2, X, Download, AlertTriangle, LogIn, LogOut, UserPlus, RotateCcw, Rocket, Copy, CalendarDays, CalendarRange, CalendarSearch, ArrowUp } from 'lucide-react';
+import { Archive, ArchiveRestore, Search, Check, Delete, Plus, Minus, ChevronDown, ChevronLeft, ChevronRight, Calendar, NotebookText, ArrowLeftRight, Settings, Pencil, Trash2, X, Download, AlertTriangle, LogIn, LogOut, UserPlus, RotateCcw, Rocket, Copy, CalendarDays, CalendarRange, CalendarSearch, ArrowUp } from 'lucide-react';
 
 // Where feedback emails are sent. Set this to your real address.
 const FEEDBACK_EMAIL = 'oge.o.onuora@gmail.com';
@@ -78,7 +78,7 @@ const TIPS = {
     'A big circle with a ‘✓’ icon will appear after you add your first item. Tap it to add the item’s price and quantity.',
     <><strong>Tip:</strong> Double-tap an item to delete it.</>,
     <>
-      <strong>Switch between ledgers</strong>, <strong>create a new ledger</strong>, or <strong>rename ledgers</strong> on this screen, but delete ledgers in Settings.
+      <strong>Switch between ledgers</strong>, <strong>create a new ledger</strong>, or <strong>rename ledgers</strong> on this screen, but archive ledgers in Settings.
     </>,
   ],
   quantity: [<><strong>Tip:</strong> Use ‘00’ or ‘000’ on the<br />right-hand side of the keypad for faster entry.</>],
@@ -604,7 +604,10 @@ const normaliseLedgerName = (name) => name.trim().replace(/\s+/g, ' ').toLowerCa
 const ledgerWithName = (ledgers, name, exceptId) =>
   ledgers.find((l) => l.id !== exceptId && normaliseLedgerName(l.name) === normaliseLedgerName(name));
 
-// Create, switch and rename ledgers. Changing a ledger's type and deleting it only happen in Settings.
+// Archived ledgers keep their names, so the clash message says when that's where the name is.
+const nameClashMessage = (clash) => `You already have ${clash.archived ? 'an archived' : 'a'} ledger called '${clash.name}'.`;
+
+// Create, switch and rename ledgers. Changing a ledger's type and archiving it only happen in Settings.
 function LoggerSwitcher({
   open,
   loggers,
@@ -661,7 +664,7 @@ function LoggerSwitcher({
           Switch between existing ledgers
         </p>
         <p className="text-xs mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-          You can delete or download them in Settings.
+          You can archive or download them in Settings.
         </p>
         <div className="flex flex-col gap-1.5 max-h-72 overflow-y-auto">
           {loggers.map((l) => {
@@ -1412,7 +1415,7 @@ function DemoSettingsModal({ open, onClose }) {
       {copied && <span style={{ color: '#01A99D' }}> (copied)</span>}
     </>,
     `Sign up and link up to ${MAX_EMAILS} emails.`,
-    'Delete ledgers, or choose between the ‘income’ or ‘expenses’ type before downloading their data.',
+    'Archive ledgers, or choose between the ‘income’ or ‘expenses’ type before downloading their data.',
     'Change your default currency.',
     'Revisit the introduction or this walkthrough demo.',
     'Download your ledgers as a spreadsheet (CSV) to analyse them in Excel, Google Sheets or an AI assistant.',
@@ -1451,10 +1454,31 @@ function DemoSettingsModal({ open, onClose }) {
   );
 }
 
+// A Settings section whose heading has a caret that hides and shows what's under it. Starts closed.
+function CollapsibleSection({ title, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className={`flex items-center gap-1 text-xs uppercase tracking-[0.15em] ${open ? 'mb-2' : 'mb-8'}`}
+        style={{ color: '#7C8883', fontFamily: 'Manrope' }}
+      >
+        {title}
+        <ChevronDown size={14} aria-hidden="true" style={{ transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform 200ms ease' }} />
+      </button>
+      {open && children}
+    </>
+  );
+}
+
 function SettingsScreen({
   onClose,
   loggers,
-  onRequestDeleteLedger,
+  archivedLoggers,
+  onArchiveLedger,
+  onUnarchiveLedger,
   onSetLedgerType,
   onReplayWalkthrough,
   onOpenLedgerDownload,
@@ -1588,47 +1612,82 @@ function SettingsScreen({
             )}
           </div>
 
-          {/* Ledgers */}
-          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Ledgers</p>
-          <p className="text-[11.5px] mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-            <AlertTriangle size={12} color="#01A99D" className="inline-block align-[-1.5px] mr-1" aria-hidden="true" />
-            Set each ledger to ‘Income’ or ‘Expenses’ before you download your data, so the right type shows in the file.
-          </p>
-          <div className="flex flex-col gap-2 mb-8">
-            {loggers.map((l) => (
-              <div key={l.id}>
-                <div className="flex items-center gap-2 p-3 rounded-2xl" style={{ background: 'rgba(245,243,238,0.04)', border: '1px solid rgba(245,243,238,0.1)' }}>
-                      <span className="flex-1 min-w-0 truncate text-sm" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>{l.name}</span>
-                      {/* What the ledger tracks. Each option is the same size as the rename Save button in the ledger switcher. */}
-                      <div
-                        role="radiogroup"
-                        aria-label={`What ${l.name} tracks`}
-                        className="flex shrink-0 rounded-full -my-0.5"
-                        style={{ background: 'rgba(245,243,238,0.06)' }}
-                      >
-                        {LEDGER_TYPES.map((t) => {
-                          const on = (l.type || 'expenses') === t.id;
-                          return (
-                            <button
-                              key={t.id}
-                              role="radio"
-                              aria-checked={on}
-                              onClick={() => onSetLedgerType(l.id, t.id)}
-                              className="text-xs font-semibold px-2.5 py-1 rounded-full"
-                              style={{ background: on ? '#01A99D' : 'transparent', color: on ? '#0F1210' : '#7C8883', fontFamily: 'Manrope' }}
-                            >
-                              {t.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <button onClick={() => onRequestDeleteLedger(l.id)} aria-label={`Delete ${l.name}`}>
-                        <Trash2 size={14} color="#7C8883" />
-                      </button>
+          {/* Active ledgers */}
+          <CollapsibleSection title="Active ledgers">
+            <p className="text-[11.5px] mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+              <AlertTriangle size={12} color="#01A99D" className="inline-block align-[-1.5px] mr-1" aria-hidden="true" />
+              Set each ledger to ‘Income’ or ‘Expenses’ before you download your data, so the right type shows in the file.
+            </p>
+            <div className="flex flex-col gap-2 mb-8">
+              {loggers.map((l) => (
+                <div key={l.id}>
+                  <div className="flex items-center gap-2 p-3 rounded-2xl" style={{ background: 'rgba(245,243,238,0.04)', border: '1px solid rgba(245,243,238,0.1)' }}>
+                        <span className="flex-1 min-w-0 truncate text-sm" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>{l.name}</span>
+                        {/* What the ledger tracks. Each option is the same size as the rename Save button in the ledger switcher. */}
+                        <div
+                          role="radiogroup"
+                          aria-label={`What ${l.name} tracks`}
+                          className="flex shrink-0 rounded-full -my-0.5"
+                          style={{ background: 'rgba(245,243,238,0.06)' }}
+                        >
+                          {LEDGER_TYPES.map((t) => {
+                            const on = (l.type || 'expenses') === t.id;
+                            return (
+                              <button
+                                key={t.id}
+                                role="radio"
+                                aria-checked={on}
+                                onClick={() => onSetLedgerType(l.id, t.id)}
+                                className="text-xs font-semibold px-2.5 py-1 rounded-full"
+                                style={{ background: on ? '#01A99D' : 'transparent', color: on ? '#0F1210' : '#7C8883', fontFamily: 'Manrope' }}
+                              >
+                                {t.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <button
+                          onClick={() => onArchiveLedger(l.id)}
+                          disabled={loggers.length === 1}
+                          aria-label={`Archive ${l.name}`}
+                          className="shrink-0 disabled:opacity-40"
+                        >
+                          <Archive size={14} color="#7C8883" />
+                        </button>
+                  </div>
                 </div>
+              ))}
+              {loggers.length === 1 && (
+                <p className="text-[11.5px] px-1" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+                  You need at least one active ledger. To archive this one, create {archivedLoggers.length ? 'or unarchive ' : ''}another first.
+                </p>
+              )}
+            </div>
+          </CollapsibleSection>
+
+          {/* Archived ledgers */}
+          {archivedLoggers.length > 0 && (
+            <CollapsibleSection title="Archived ledgers">
+              <p className="text-[11.5px] mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+                These are hidden from the rest of the app, but nothing in them is deleted. Unarchive a ledger to use it again.
+              </p>
+              <div className="flex flex-col gap-2 mb-8">
+                {archivedLoggers.map((l) => (
+                  <div key={l.id} className="flex items-center gap-2 p-3 rounded-2xl" style={rowStyle}>
+                    <span className="flex-1 min-w-0 truncate text-sm" style={{ color: '#7C8883' }}>{l.name}</span>
+                    <button
+                      onClick={() => onUnarchiveLedger(l.id)}
+                      aria-label={`Unarchive ${l.name}`}
+                      className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 -my-0.5 rounded-full shrink-0"
+                      style={{ background: 'rgba(1,169,157,0.12)', color: '#01A99D' }}
+                    >
+                      <ArchiveRestore size={12} /> Unarchive
+                    </button>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </CollapsibleSection>
+          )}
 
           {/* Data */}
           <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Your data</p>
@@ -1766,7 +1825,9 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   const [items, setItems] = useState([]);
   const [entries, setEntries] = useState([]);
 
-  const [loggers, setLoggers] = useState([{ id: 'default', name: 'Ledger 1' }]);
+  const [loggers, setLoggers] = useState([{ id: 'default', name: 'Ledger 1' }]); // every ledger; archived ones have archived: true
+  const activeLoggers = loggers.filter((l) => !l.archived); // never empty: the last one can't be archived
+  const archivedLoggers = loggers.filter((l) => l.archived);
   const [activeLoggerId, setActiveLoggerId] = useState('default');
   const [showLoggerSwitcher, setShowLoggerSwitcher] = useState(false); // false | 'switch' | 'create' ('create' puts the cursor in the name box)
   const [newLoggerName, setNewLoggerName] = useState('');
@@ -1881,11 +1942,12 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         }
       } catch (e) {}
 
+      const usable = loggersList.filter((l) => !l.archived);
       try {
         const res2 = await storage.get('ledgerly-active-logger', false);
-        activeId = res2 && res2.value && loggersList.some((l) => l.id === res2.value) ? res2.value : loggersList[0].id;
+        activeId = res2 && res2.value && usable.some((l) => l.id === res2.value) ? res2.value : usable[0].id;
       } catch (e) {
-        activeId = loggersList[0].id;
+        activeId = usable[0].id;
       }
 
       let savedUserCurrency = null;
@@ -1915,7 +1977,6 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   const [showWalkthrough, setShowWalkthrough] = useState(false);
   const [walkthroughStep, setWalkthroughStep] = useState(0);
 
-  const [ledgerPendingDelete, setLedgerPendingDelete] = useState(null);
   const [editingLoggerId, setEditingLoggerId] = useState(null);
   const [loggerNameDraft, setLoggerNameDraft] = useState('');
   const [renameError, setRenameError] = useState('');
@@ -2062,7 +2123,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     if (!name) return;
     const clash = ledgerWithName(loggers, name);
     if (clash) {
-      setNewLoggerError(`You already have a ledger called '${clash.name}'.`);
+      setNewLoggerError(nameClashMessage(clash));
       return;
     }
     const id = 'logger-' + Date.now();
@@ -2086,7 +2147,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     setShowWalkthrough(true);
   };
 
-  // ---- Ledger type / delete (Settings) and rename (the ledger switcher) ----
+  // ---- Ledger type / archive (Settings) and rename (the ledger switcher) ----
   const setLedgerType = (id, type) => setLoggers((prev) => prev.map((l) => (l.id === id ? { ...l, type } : l)));
 
   const startRenameLedger = (l) => {
@@ -2103,7 +2164,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     }
     const clash = ledgerWithName(loggers, name, editingLoggerId); // renaming to its own name is fine
     if (clash) {
-      setRenameError(`You already have a ledger called '${clash.name}'.`);
+      setRenameError(nameClashMessage(clash));
       return;
     }
     setLoggers((prev) => prev.map((l) => (l.id === editingLoggerId ? { ...l, name } : l)));
@@ -2122,21 +2183,15 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     } catch (e) {}
   };
 
-  const confirmDeleteLedger = async () => {
-    const id = ledgerPendingDelete;
-    if (!id) return;
-    setLedgerPendingDelete(null);
-
-    const remaining = loggers.filter((l) => l.id !== id);
-    const finalRemaining = remaining.length ? remaining : [{ id: 'logger-' + Date.now(), name: 'Ledger 1' }];
-
-    setLoggers(finalRemaining);
-    await deleteLedgerKeys(id);
-
-    if (id === activeLoggerId) {
-      await switchLogger(finalRemaining[0].id);
-    }
+  // Archiving only hides a ledger: its items and entries stay in storage. One ledger always stays active.
+  const archiveLedger = async (id) => {
+    const next = activeLoggers.find((l) => l.id !== id);
+    if (!next) return;
+    setLoggers((prev) => prev.map((l) => (l.id === id ? { ...l, archived: true } : l)));
+    if (id === activeLoggerId) await switchLogger(next.id);
   };
+
+  const unarchiveLedger = (id) => setLoggers((prev) => prev.map((l) => (l.id === id ? { ...l, archived: false } : l)));
 
   // ---- Delete account (wipes everything in it) ----
   const confirmDeleteAccount = async () => {
@@ -3161,7 +3216,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         <LoggerSwitcher
           open={!!showLoggerSwitcher}
           focusNewName={showLoggerSwitcher === 'create'}
-          loggers={loggers}
+          loggers={activeLoggers}
           activeLoggerId={activeLoggerId}
           onSelect={switchLogger}
           onCreate={createLogger}
@@ -3269,8 +3324,10 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         {showSettings && (
           <SettingsScreen
             onClose={() => setShowSettings(false)}
-            loggers={loggers}
-            onRequestDeleteLedger={(id) => setLedgerPendingDelete(id)}
+            loggers={activeLoggers}
+            archivedLoggers={archivedLoggers}
+            onArchiveLedger={archiveLedger}
+            onUnarchiveLedger={unarchiveLedger}
             onSetLedgerType={setLedgerType}
             onReplayWalkthrough={replayWalkthrough}
             onOpenDemo={demo ? () => {} : onOpenDemo /* shown but disabled in the demo */}
@@ -3427,19 +3484,9 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         />
 
         <ConfirmModal
-          open={!!ledgerPendingDelete}
-          title={`Delete '${loggers.find((l) => l.id === ledgerPendingDelete)?.name || ''}'?`}
-          message={`This permanently deletes your '${loggers.find((l) => l.id === ledgerPendingDelete)?.name || ''}' ledger + all its items and entries. This action cannot be undone (consider downloading a backup first).`}
-          confirmLabel="Delete"
-          confirmDanger
-          onCancel={() => setLedgerPendingDelete(null)}
-          onConfirm={confirmDeleteLedger}
-        />
-
-        <ConfirmModal
           open={showDeleteAccount}
           title="Delete your account?"
-          message="This permanently deletes every ledger in this account, everything in them and your linked emails. Consider downloading your ledgers first."
+          message="This permanently deletes every ledger in this account (including archived ones), everything in them and your linked emails. Consider downloading your ledgers first."
           confirmLabel="Delete everything"
           confirmDanger
           onCancel={() => setShowDeleteAccount(false)}
@@ -3478,7 +3525,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                       {box(allSelected)}
                     </button>
                     <div className="flex flex-col gap-1.5 max-h-60 overflow-y-auto mb-4">
-                      {loggers.map((l) => {
+                      {[...activeLoggers, ...archivedLoggers].map((l) => {
                         const on = downloadSelection.includes(l.id);
                         return (
                           <button
@@ -3494,6 +3541,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                           >
                             <span className="text-sm" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
                               {l.name}
+                              {l.archived && <span style={{ color: '#7C8883' }}> (archived)</span>}
                             </span>
                             {box(on)}
                           </button>
