@@ -3476,8 +3476,8 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
 
         <ConfirmModal
           open={showSignOutConfirm}
-          title="Sign out?"
-          message="Signing out will not delete your ledgers, but they’ll be hidden until you sign in again (in Settings) with any linked email."
+          title="Are you sure?"
+          message="You’ll be able to access your ledgers again when you sign in with any of your linked emails."
           confirmLabel="Sign out"
           onCancel={() => setShowSignOutConfirm(false)}
           onConfirm={signOut}
