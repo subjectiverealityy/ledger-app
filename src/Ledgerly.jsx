@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
-import { Search, Check, Delete, Plus, Minus, ChevronLeft, ChevronRight, Calendar, NotebookText, ArrowLeftRight, Settings, Pencil, Trash2, X, Download, AlertTriangle, LogOut, RotateCcw, Rocket, Copy, CalendarDays, CalendarRange, CalendarSearch, ArrowUp } from 'lucide-react';
+import { Search, Check, Delete, Plus, Minus, ChevronLeft, ChevronRight, Calendar, NotebookText, ArrowLeftRight, Settings, Pencil, Trash2, X, Download, AlertTriangle, LogIn, LogOut, UserPlus, RotateCcw, Rocket, Copy, CalendarDays, CalendarRange, CalendarSearch, ArrowUp } from 'lucide-react';
 
 // Where feedback emails are sent. Set this to your real address.
 const FEEDBACK_EMAIL = 'oge.o.onuora@gmail.com';
@@ -1141,7 +1141,7 @@ function Walkthrough({ open, step, setStep, onDismiss, doneLabel = 'Get started'
 const MAX_EMAILS = 3;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// "oge@yahoo.com" -> "o•••@yahoo.com", used as a hint on the sign-in screen.
+// "oge@yahoo.com" -> "o•••@yahoo.com", used as a hint when signing in.
 const maskEmail = (address) => {
   const [name, domain] = address.split('@');
   return `${name.charAt(0)}•••@${domain}`;
@@ -1343,125 +1343,18 @@ function EmailCodeForm({ heading, intro, validateEmail, onVerified, onCancel, ne
   );
 }
 
-function EmailCodeModal({ open, onCancel, ...formProps }) {
+// hint: an optional small line under the form.
+function EmailCodeModal({ open, onCancel, hint, ...formProps }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ background: 'rgba(0,0,0,0.6)' }} onClick={onCancel}>
       <div className="w-full max-w-xs rounded-2xl p-5" style={{ background: '#171C19', border: '1px solid rgba(245,243,238,0.1)' }} onClick={(e) => e.stopPropagation()}>
         <EmailCodeForm {...formProps} onCancel={onCancel} />
-      </div>
-    </div>
-  );
-}
-
-// Shown instead of the real app whenever nobody is signed in: sign up (the default on a device with no
-// accounts yet, right after the intro screens) or sign in.
-function AuthScreen({ accounts, emailInUse, onSignIn, onCreateAccount, onOpenDemo, onViewIntro }) {
-  const hasAccounts = accounts.length > 0;
-  const [mode, setMode] = useState(hasAccounts ? 'signin' : 'signup');
-  const linked = accounts.flatMap((a) => a.emails.map((e) => maskEmail(e.address)));
-
-  // The demo is the low-commitment way in, so it gets a card of its own rather than a small link:
-  // seeing the app with real-looking data is what convinces people to give their email.
-  const otherLinks = (main, showIntroLink = false) => (
-    <>
-      <div className="flex items-center gap-2 mt-5 text-xs" style={{ fontFamily: 'Manrope' }}>
-        {main}
-        {showIntroLink && onViewIntro && (
-          <>
-            <span aria-hidden="true" style={{ color: '#7C8883' }}>·</span>
-            <button onClick={onViewIntro} className="underline underline-offset-2" style={{ color: '#7C8883' }}>
-              View the intro again
-            </button>
-          </>
+        {hint && (
+          <p className="text-[11px] mt-3 text-center break-words" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+            {hint}
+          </p>
         )}
-      </div>
-      {onOpenDemo && (
-        <>
-          <div className="w-full flex items-center gap-3 my-4" aria-hidden="true">
-            <div className="flex-1 h-px" style={{ background: 'rgba(245,243,238,0.1)' }} />
-            <span className="text-[11px]" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-              or
-            </span>
-            <div className="flex-1 h-px" style={{ background: 'rgba(245,243,238,0.1)' }} />
-          </div>
-          <button
-            onClick={onOpenDemo}
-            className="w-full flex items-center gap-3 p-3.5 rounded-2xl text-left transition-colors hover:bg-[rgba(1,169,157,0.14)]"
-            style={{ background: 'rgba(1,169,157,0.08)', border: '1px solid rgba(1,169,157,0.35)', fontFamily: 'Manrope' }}
-          >
-            <span
-              className="flex items-center justify-center rounded-full shrink-0"
-              style={{ width: '40px', height: '40px', background: 'rgba(1,169,157,0.18)' }}
-            >
-              <Rocket size={18} color="#01A99D" />
-            </span>
-            <span className="flex-1 min-w-0">
-              <span className="block text-sm font-semibold" style={{ color: '#F5F3EE' }}>
-                Try the demo first
-              </span>
-              <span className="block text-xs mt-0.5 leading-snug" style={{ color: '#7C8883' }}>
-                Explore a demo version <strong>where an imaginary user has used the app for 3 years</strong>. No sign-up or email needed.
-              </span>
-            </span>
-            <ChevronRight size={18} color="#01A99D" className="shrink-0" />
-          </button>
-        </>
-      )}
-    </>
-  );
-
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto" style={{ background: '#0F1210' }}>
-      <div className="min-h-full flex items-center justify-center px-6 py-10">
-      <div className="w-full max-w-xs flex flex-col items-center">
-        <p className="text-lg font-bold mb-6" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
-          {mode === 'signin' ? 'Welcome back' : hasAccounts ? 'Start afresh' : 'Welcome'}
-        </p>
-        {mode === 'signin' ? (
-          <>
-            <EmailCodeForm
-              key="signin"
-              heading="Sign in"
-              intro="Use any email that is linked to your account."
-              neutral
-              canReceiveCode={emailInUse}
-              onVerified={onSignIn}
-            />
-            {hasAccounts && (
-              <p className="w-full text-[11px] mt-3 text-center" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-                Linked: {linked.join(', ')}
-              </p>
-            )}
-            {otherLinks(
-              <button onClick={() => setMode('signup')} className="underline underline-offset-2" style={{ color: '#01A99D' }}>
-                Create a new account
-              </button>
-            )}
-          </>
-        ) : (
-          <>
-            <EmailCodeForm
-              key="signup"
-              heading={hasAccounts ? 'Create a new account' : 'Create an account'}
-              intro={
-                hasAccounts
-                  ? 'Start over with a different email and a new account. Your other accounts and their ledgers won’t be affected.'
-                  : 'Enter your email. We will send a code to it.'
-              }
-              validateEmail={(address) => (emailInUse(address) ? 'That email is already linked to an account. Sign in with it instead.' : null)}
-              onVerified={onCreateAccount}
-              onCancel={hasAccounts ? () => setMode('signin') : undefined}
-            />
-            {otherLinks(
-              <button onClick={() => setMode('signin')} className="underline underline-offset-2" style={{ color: '#01A99D' }}>
-                Sign in instead
-              </button>,
-              true
-            )}
-          </>
-        )}
-      </div>
       </div>
     </div>
   );
@@ -1569,7 +1462,9 @@ function SettingsScreen({
   onRequestDeleteAccount,
   onOpenFeedback,
   demo,
-  account,
+  account, // null when signed out
+  onCreateAccount,
+  onSignIn,
   onAddEmail,
   onMakePrimary,
   onRequestRemoveEmail,
@@ -1607,6 +1502,21 @@ function SettingsScreen({
           <fieldset disabled={demo} className="min-w-0 m-0 p-0 border-0">
           {/* Account */}
           <p className="text-xs uppercase tracking-[0.15em] mb-2 mt-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Account</p>
+          {!account ? (
+            <>
+              <p className="text-[11.5px] mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+                You’re not signed in. You can use the app without an account; if you create one, your current ledgers will be moved into it.
+              </p>
+              <div className="flex flex-col gap-2 mb-8">
+                <button onClick={onCreateAccount} className="w-full flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-medium" style={rowStyle}>
+                  <UserPlus size={15} color="#01A99D" /> Create an account
+                </button>
+                <button onClick={onSignIn} className="w-full flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-medium" style={rowStyle}>
+                  <LogIn size={15} color="#7C8883" /> Sign in
+                </button>
+              </div>
+            </>
+          ) : (
             <>
               <p className="text-[11.5px] mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
                 In case you lose access to an email, you can link up to {MAX_EMAILS} emails (you can sign in with any of them).
@@ -1638,6 +1548,7 @@ function SettingsScreen({
                 )}
               </div>
             </>
+          )}
 
           {/* Currency */}
           <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Default currency</p>
@@ -1734,18 +1645,25 @@ function SettingsScreen({
 
           {/* Danger zone */}
           <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#F87171', fontFamily: 'Manrope' }}>Danger zone</p>
-          {account && (
-            <button onClick={onRequestSignOut} className="w-full flex items-center justify-center gap-2 rounded-2xl px-4 py-3 mb-2 text-sm font-medium" style={rowStyle}>
-              <LogOut size={15} color="#7C8883" /> Sign out
-            </button>
+          {account ? (
+            <>
+              <button onClick={onRequestSignOut} className="w-full flex items-center justify-center gap-2 rounded-2xl px-4 py-3 mb-2 text-sm font-medium" style={rowStyle}>
+                <LogOut size={15} color="#7C8883" /> Sign out
+              </button>
+              <button
+                onClick={onRequestDeleteAccount}
+                className="w-full flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold"
+                style={{ background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.3)', color: '#F87171', fontFamily: 'Manrope' }}
+              >
+                <AlertTriangle size={15} /> Delete account
+              </button>
+            </>
+          ) : (
+            <p className="text-[11.5px]" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+              <AlertTriangle size={12} color="#F87171" className="inline-block align-[-1.5px] mr-1" aria-hidden="true" />
+              Your data is not saved to an account. It’s only in this browser, so you could lose it if you clear your browsing data. To save it, create an account.
+            </p>
           )}
-          <button
-            onClick={onRequestDeleteAccount}
-            className="w-full flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold"
-            style={{ background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.3)', color: '#F87171', fontFamily: 'Manrope' }}
-          >
-            <AlertTriangle size={15} /> Delete account
-          </button>
           </fieldset>
         </div>
       </div>
@@ -1834,7 +1752,7 @@ function useTimedToast(duration = 3500) {
 
 function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStorage, accountApi }) {
   // In demo mode everything reads from / writes to a throwaway in-memory store, never the real data.
-  // Otherwise the storage belongs to the signed-in account (see Ledgerly at the bottom).
+  // Otherwise the storage belongs to the signed-in account, or to this device when signed out (see Ledgerly at the bottom).
   const demoStorageRef = useRef(null);
   if (demo && !demoStorageRef.current) demoStorageRef.current = makeMemoryStorage(buildDemoSeed());
   const storage = demo ? demoStorageRef.current : accountStorage || window.storage;
@@ -2008,10 +1926,16 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   const [showDeleteAccount, setShowDeleteAccount] = useState(false);
 
   // ---- Account (prototype; real app only). The accounts themselves are managed by Ledgerly. ----
-  const account = accountApi ? accountApi.account : null;
-  const [emailFlow, setEmailFlow] = useState(null); // 'add' while adding an email, otherwise null
+  const account = accountApi ? accountApi.account : null; // null when signed out
+  const [emailFlow, setEmailFlow] = useState(null); // null | 'create' (an account) | 'signin' | 'add' (another email)
   const [emailPendingRemove, setEmailPendingRemove] = useState(null);
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+
+  // The current ledgers become the new account's, so Settings stays open and shows it.
+  const createAccount = (address) => {
+    setEmailFlow(null);
+    accountApi.createAccount(address);
+  };
 
   const addEmail = (address) => {
     setEmailFlow(null);
@@ -2025,7 +1949,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
 
   const signOut = () => {
     setShowSignOutConfirm(false);
-    accountApi.signOut(); // the sign-in screen replaces the app
+    accountApi.signOut(); // the app reloads with this device's signed-out ledgers
   };
 
   // ---- First-time tips ----
@@ -2214,7 +2138,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     }
   };
 
-  // ---- Delete account (wipes everything) ----
+  // ---- Delete account (wipes everything in it) ----
   const confirmDeleteAccount = async () => {
     for (const l of loggers) {
       await deleteLedgerKeys(l.id);
@@ -2249,8 +2173,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     setQtyIsDefault(true);
     setActiveTip(null);
     markTipsSeen([]); // a fresh start gets the tips again
-    // Forget the account too. The sign-in screen shows next, or the intro and sign-up if no accounts remain.
-    if (account) accountApi.deleteActive();
+    accountApi.deleteActive(); // forget the account too; the app reloads signed out
   };
 
   // ---- Download one ledger as a CSV spreadsheet, for analysis in a spreadsheet app or an AI assistant ----
@@ -3359,6 +3282,8 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
             onOpenFeedback={() => setShowFeedback(true)}
             demo={demo}
             account={demo ? DEMO_ACCOUNT : account}
+            onCreateAccount={() => setEmailFlow('create')}
+            onSignIn={() => setEmailFlow('signin')}
             onAddEmail={() => setEmailFlow('add')}
             onMakePrimary={(address) => accountApi.makePrimary(address)}
             onRequestRemoveEmail={(address) => setEmailPendingRemove(address)}
@@ -3458,11 +3383,29 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         <EmailCodeModal
           key={emailFlow || 'none'}
           open={!!emailFlow}
-          heading="Add another email"
-          intro="Link another email that you can sign in with if you lose access to the other ones."
-          validateEmail={(address) => (accountApi && accountApi.emailInUse(address) ? 'That email is already linked to an account.' : null)}
-          onVerified={addEmail}
           onCancel={() => setEmailFlow(null)}
+          {...(emailFlow === 'create'
+            ? {
+                heading: 'Create an account',
+                intro: 'Enter your email. We will send a code to it.',
+                validateEmail: (address) => (accountApi.emailInUse(address) ? 'That email is already linked to an account. Sign in with it instead.' : null),
+                onVerified: createAccount,
+              }
+            : emailFlow === 'signin'
+            ? {
+                heading: 'Sign in',
+                intro: 'Use any email that is linked to your account. The ledgers you’re using now will stay on this device, and you’ll see them again when you sign out.',
+                neutral: true,
+                canReceiveCode: accountApi.emailInUse,
+                hint: accountApi.linkedHints.length ? `Linked: ${accountApi.linkedHints.join(', ')}` : null,
+                onVerified: accountApi.signIn, // the app reloads with the account's ledgers
+              }
+            : {
+                heading: 'Add another email',
+                intro: 'Link another email that you can sign in with if you lose access to the other ones.',
+                validateEmail: (address) => (accountApi && accountApi.emailInUse(address) ? 'That email is already linked to an account.' : null),
+                onVerified: addEmail,
+              })}
         />
 
         <ConfirmModal
@@ -3477,7 +3420,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         <ConfirmModal
           open={showSignOutConfirm}
           title="Sign out?"
-          message="Signing out will not delete your ledgers. Sign in again with any linked email to get back to them."
+          message="Signing out will not delete your ledgers, but they’ll be hidden until you sign in again (in Settings) with any linked email."
           confirmLabel="Sign out"
           onCancel={() => setShowSignOutConfirm(false)}
           onConfirm={signOut}
@@ -3496,7 +3439,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         <ConfirmModal
           open={showDeleteAccount}
           title="Delete your account?"
-          message="This permanently deletes every ledger, everything in them and your linked emails. Consider downloading your ledgers first."
+          message="This permanently deletes every ledger in this account, everything in them and your linked emails. Consider downloading your ledgers first."
           confirmLabel="Delete everything"
           confirmDanger
           onCancel={() => setShowDeleteAccount(false)}
@@ -3604,7 +3547,7 @@ function KeyBtn({ label, onPress, icon, children, muted, small, full }) {
   );
 }
 
-// App-wide styles. Rendered by Ledgerly so they also apply to the sign-in screen, which shows without the app.
+// App-wide styles.
 const GLOBAL_STYLES = `
   @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap');
   .mono-num { font-family: 'Space Mono', monospace; }
@@ -3616,9 +3559,10 @@ const GLOBAL_STYLES = `
   .tip-toast.leaving { animation: tipOut 0.25s ease-in forwards; pointer-events: none; }
 `;
 
-// Several accounts can live on one device (prototype). Each keeps its ledgers under its own key prefix.
-// The first account on a device adopts the ledgers already there (no prefix), so people who used the app
-// before accounts existed keep their entries.
+// Several accounts can live on one device (prototype), and the app also works signed out. Each account keeps
+// its ledgers under its own key prefix, and so do the signed-out ledgers (guestPrefix). Creating an account
+// hands it the signed-out ledgers by taking over their prefix; signed-out use then gets a new, empty one.
+// The first prefix on a device is '' (none), so people who used the app before accounts existed keep their entries.
 const makeAccountStorage = (prefix) =>
   !prefix
     ? window.storage
@@ -3633,28 +3577,34 @@ export default function Ledgerly() {
   const [ready, setReady] = useState(false);
   const [accounts, setAccounts] = useState([]); // [{ id, prefix, emails: [{ address, primary, addedAt }] }]
   const [sessionId, setSessionId] = useState(null); // id of the signed-in account
-  const [introDone, setIntroDone] = useState(false); // the 3 intro screens shown before signing up
-  const [introStep, setIntroStep] = useState(0);
-  const [replayingIntro, setReplayingIntro] = useState(false); // intro reopened from the sign-up screen
+  const [guestPrefix, setGuestPrefix] = useState(''); // where the signed-out ledgers are kept
+
+  // Sets up an empty space for signed-out use. Whoever gets one has used the app already, so it skips the intro.
+  const newGuestSpace = () => {
+    const next = `guest-${Date.now()}:`;
+    setGuestPrefix(next);
+    window.storage.set('ledgerly-guest-prefix', next, false).catch(() => {});
+    makeAccountStorage(next).set('ledgerly-seen-walkthrough', 'true', false).catch(() => {});
+  };
 
   useEffect(() => {
     (async () => {
+      let savedAccounts = [];
       try {
         const res = await window.storage.get('ledgerly-accounts', false);
         const parsed = res && res.value ? JSON.parse(res.value) : [];
-        if (Array.isArray(parsed)) setAccounts(parsed);
+        if (Array.isArray(parsed)) savedAccounts = parsed;
       } catch (e) {}
+      setAccounts(savedAccounts);
       try {
         const res = await window.storage.get('ledgerly-session', false);
         if (res && res.value) setSessionId(res.value);
       } catch (e) {}
       try {
-        // Anyone who has an account, or used the app before accounts existed, has seen the intro already.
-        const intro = await window.storage.get('ledgerly-intro-done', false);
-        const oldWalkthrough = await window.storage.get('ledgerly-seen-walkthrough', false);
-        const accountsRes = await window.storage.get('ledgerly-accounts', false);
-        const hasAccounts = !!(accountsRes && accountsRes.value && JSON.parse(accountsRes.value).length);
-        setIntroDone((intro && intro.value === 'true') || (oldWalkthrough && oldWalkthrough.value === 'true') || hasAccounts);
+        const res = await window.storage.get('ledgerly-guest-prefix', false);
+        if (res && res.value) setGuestPrefix(res.value);
+        // Accounts made before the app worked signed out: the first one owns the '' prefix.
+        else if (savedAccounts.some((a) => a.prefix === '')) newGuestSpace();
       } catch (e) {}
       setReady(true);
     })();
@@ -3672,32 +3622,17 @@ export default function Ledgerly() {
   };
 
   const activeAccount = accounts.find((a) => a.id === sessionId) || null;
-  const prefix = activeAccount ? activeAccount.prefix : '';
+  const prefix = activeAccount ? activeAccount.prefix : guestPrefix;
   const storage = useMemo(() => makeAccountStorage(prefix), [prefix]);
 
   const emailInUse = (address) => accounts.some((a) => a.emails.some((e) => e.address === address));
   const accountWithEmail = (address) => accounts.find((a) => a.emails.some((e) => e.address === address));
 
-  const finishIntro = () => {
-    setIntroDone(true);
-    setIntroStep(0);
-    window.storage.set('ledgerly-intro-done', 'true', false).catch(() => {});
-  };
-
-  const createAccount = async (address) => {
+  const createAccount = (address) => {
     const id = 'acct-' + Date.now();
-    const prefix = accounts.length === 0 ? '' : `${id}:`;
-    const ns = makeAccountStorage(prefix);
-    // They've just seen the intro, so the app shouldn't show it again. Brand-new users still get the
-    // first-time tips; people who used the app before accounts existed keep their old tip settings.
-    try {
-      const tips = await ns.get('ledgerly-seen-tips', false);
-      const walkthrough = await ns.get('ledgerly-seen-walkthrough', false);
-      if (!(tips && tips.value) && !(walkthrough && walkthrough.value === 'true')) await ns.set('ledgerly-seen-tips', '[]', false);
-      await ns.set('ledgerly-seen-walkthrough', 'true', false);
-    } catch (e) {}
-    saveAccounts([...accounts, { id, prefix, emails: [{ address, primary: true, addedAt: Date.now() }] }]);
+    saveAccounts([...accounts, { id, prefix: guestPrefix, emails: [{ address, primary: true, addedAt: Date.now() }] }]);
     startSession(id);
+    newGuestSpace();
   };
 
   const signIn = (address) => {
@@ -3709,6 +3644,9 @@ export default function Ledgerly() {
   const accountApi = {
     account: activeAccount,
     emailInUse,
+    linkedHints: accounts.flatMap((a) => a.emails.map((e) => maskEmail(e.address))),
+    createAccount,
+    signIn,
     addEmail: (address) => updateActive((a) => ({ ...a, emails: [...a.emails, { address, primary: false, addedAt: Date.now() }] })),
     makePrimary: (address) => updateActive((a) => ({ ...a, emails: a.emails.map((e) => ({ ...e, primary: e.address === address })) })),
     removeEmail: (address) => updateActive((a) => ({ ...a, emails: a.emails.filter((e) => e.address !== address) })),
@@ -3718,9 +3656,8 @@ export default function Ledgerly() {
       saveAccounts(remaining);
       startSession(null);
       if (!remaining.length) {
-        // A full fresh start: the intro screens come back before signing up again.
-        setIntroDone(false);
-        window.storage.delete('ledgerly-intro-done', false).catch(() => {});
+        // A full fresh start: the intro screens come back.
+        makeAccountStorage(guestPrefix).delete('ledgerly-seen-walkthrough', false).catch(() => {});
       }
     },
   };
@@ -3730,39 +3667,8 @@ export default function Ledgerly() {
   return (
     <>
       <style>{GLOBAL_STYLES}</style>
-      {activeAccount ? (
-        // A different account means different ledgers, so the app remounts and loads them fresh.
-        <LedgerApp
-          key={prefix || 'root'}
-          storage={storage}
-          accountApi={accountApi}
-          onOpenDemo={() => setDemoOpen(true)}
-        />
-      ) : !introDone ? (
-        <Walkthrough open step={introStep} setStep={setIntroStep} onDismiss={finishIntro} />
-      ) : (
-        <AuthScreen
-          accounts={accounts}
-          emailInUse={emailInUse}
-          onSignIn={signIn}
-          onCreateAccount={createAccount}
-          onOpenDemo={() => setDemoOpen(true)}
-          onViewIntro={() => setReplayingIntro(true)}
-        />
-      )}
-      {/* Drawn over the sign-up screen, which stays mounted underneath so anything typed there is kept. */}
-      {replayingIntro && !activeAccount && introDone && (
-        <Walkthrough
-          open
-          step={introStep}
-          setStep={setIntroStep}
-          doneLabel="Back to sign-up"
-          onDismiss={() => {
-            setReplayingIntro(false);
-            setIntroStep(0);
-          }}
-        />
-      )}
+      {/* Signing in or out means different ledgers, so the app remounts and loads them fresh. */}
+      <LedgerApp key={prefix || 'root'} storage={storage} accountApi={accountApi} onOpenDemo={() => setDemoOpen(true)} />
       {demoOpen && (
         <div
           className="fixed inset-0 overflow-y-auto"
