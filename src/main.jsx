@@ -2,6 +2,14 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { installStorage } from './storage.js';
 import './index.css';
+// The fonts ship with the app (not from Google Fonts), so they load with it and work offline.
+import '@fontsource/manrope/400.css';
+import '@fontsource/manrope/500.css';
+import '@fontsource/manrope/600.css';
+import '@fontsource/manrope/700.css';
+import '@fontsource/manrope/800.css';
+import '@fontsource/space-mono/400.css';
+import '@fontsource/space-mono/700.css';
 
 installStorage();
 
@@ -25,18 +33,18 @@ const registerServiceWorker = async () => {
     const loaded = performance
       .getEntriesByType('resource')
       .map((r) => r.name)
-      .filter((u) => u.startsWith(location.origin) || u.startsWith('https://fonts.g'));
+      .filter((u) => u.startsWith(location.origin));
     const cache = await caches.open('ledgerly-v1'); // same name as CACHE in public/sw.js
     const saveCopy = async (u) => {
       if (await cache.match(u)) return;
-      const response = await fetch(u, { mode: u.startsWith(location.origin) ? 'same-origin' : 'no-cors' });
-      if (response.ok || response.type === 'opaque') await cache.put(u, response);
+      const response = await fetch(u, { mode: 'same-origin' });
+      if (response.ok) await cache.put(u, response);
     };
     await Promise.all(loaded.map((u) => saveCopy(u).catch(() => {})));
 
     // Clean-up: built files get a new name on every deploy, so any saved file in assets/ that this
-    // version didn't load belongs to an older version. (The page, icons and fonts keep their names
-    // and are replaced in place, so they're left alone.)
+    // version didn't load belongs to an older version. (The page and icons keep their names and are
+    // replaced in place, so they're left alone.)
     const inUse = new Set(loaded);
     const assetsPath = new URL('./assets/', location.href).href;
     const saved = await cache.keys();

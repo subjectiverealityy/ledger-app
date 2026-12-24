@@ -6,9 +6,8 @@
 //
 // - Opening the app: try the network for a few seconds (so a new deploy shows up straight away),
 //   otherwise use the saved copy. A slow answer still updates the saved copy for next time.
-// - The app's own files (scripts, styles, icons): use the saved copy if there is one. Built files
-//   have a fingerprint in their name, so a new deploy uses new names and never gets an old copy.
-// - Google Fonts: use the saved copy and refresh it in the background.
+// - The app's own files (scripts, styles, fonts, icons): use the saved copy if there is one. Built
+//   files have a fingerprint in their name, so a new deploy uses new names and never gets an old copy.
 
 const CACHE = 'ledgerly-v1';
 const NETWORK_WAIT_MS = 3000;
@@ -29,11 +28,9 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-const isFont = (url) => url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
-
-// Store a copy of a good response. Opaque responses (cross-origin without CORS) are allowed for fonts.
+// Store a copy of a good response.
 const save = (request, response) => {
-  if (response && (response.ok || response.type === 'opaque')) {
+  if (response && response.ok) {
     const copy = response.clone();
     caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
   }
@@ -69,15 +66,4 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (isFont(url)) {
-    event.respondWith(
-      caches.match(request).then((saved) => {
-        const refresh = fetch(request)
-          .then((response) => save(request, response))
-          .catch(() => saved);
-        if (saved) event.waitUntil(refresh); // let the background refresh finish
-        return saved || refresh;
-      })
-    );
-  }
 });

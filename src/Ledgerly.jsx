@@ -195,6 +195,11 @@ const EntryRow = memo(function EntryRow({ e, dayKey, showDay, defaultCurrency, d
               {fmt(e.price / e.quantity)}/unit
             </span>
           )}
+          {e.voided && e.voidReason && (
+            <span className="block text-[11px] font-normal break-words" style={{ color: '#B5BDB9' }}>
+              {e.voidReason}
+            </span>
+          )}
         </span>
         <span className="w-16 text-center mono-num" style={{ color: '#7C8883' }}>
           ×{e.quantity}
@@ -317,8 +322,11 @@ const buildDemoEntries = ({ seed, catalog, fixedMonthly, fixedYearly, specials, 
   }
 
   out.sort((a, b) => b.id - a.id);
-  voidIndexes.forEach((i) => {
-    if (out[i]) out[i].voided = true;
+  const reasons = ['Refunded', 'Transfer failed', 'Paid twice by mistake', 'Order cancelled'];
+  voidIndexes.forEach((i, n) => {
+    if (!out[i]) return;
+    out[i].voided = true;
+    out[i].voidReason = reasons[n % reasons.length];
   });
   return out;
 };
@@ -769,9 +777,34 @@ const pad2 = (n) => String(n).padStart(2, '0');
 const toDateInput = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
 // Opens when an active entry is double-tapped (voided ones go to the Restore box instead).
-// Voiding happens straight away, since it can be undone by restoring.
+// Void asks for an optional reason first, filled in with the last one if it was voided before.
+// Voiding can be undone by restoring.
+const VOID_REASON_MAX = 120;
+const tidyReason = (text) => text.trim().replace(/\s+/g, ' ');
+// The name and "3 units, ₦600" at the top of the Edit / Void and Restore boxes.
+function EntrySummary({ entry, defaultCurrency }) {
+  return (
+    <>
+      <p className="text-sm font-semibold mb-1 break-words" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
+        {entry.name}
+      </p>
+      <p className="text-xs mb-4" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+        {entry.quantity} {Number(entry.quantity) === 1 ? 'unit' : 'units'}, {currencyOf(entry.currency || defaultCurrency).symbol}
+        {fmt(entry.price)}
+      </p>
+    </>
+  );
+}
 function EntryActionsModal({ entry, defaultCurrency, onCancel, onEdit, onVoid }) {
+  const [step, setStep] = useState('choose'); // 'choose' | 'void'
+  const [reason, setReason] = useState('');
+  useEffect(() => {
+    setStep('choose');
+    setReason((entry && entry.voidReason) || '');
+  }, [entry]);
   if (!entry) return null;
+
+  const submitVoid = () => onVoid(tidyReason(reason));
   const option = (Icon, title, text, onClick) => (
     <button
       onClick={onClick}
@@ -791,34 +824,146 @@ function EntryActionsModal({ entry, defaultCurrency, onCancel, onEdit, onVoid })
       <ChevronRight size={16} color="#7C8883" className="shrink-0 mt-0.5" />
     </button>
   );
+  const secondaryBtn = 'flex-1 py-2.5 rounded-xl text-sm font-medium';
+  const secondaryStyle = { background: 'rgba(245,243,238,0.06)', color: '#F5F3EE', fontFamily: 'Manrope' };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ background: 'rgba(0,0,0,0.6)' }} onClick={onCancel}>
       <div className="w-full max-w-xs rounded-2xl p-5" style={MODAL_CARD_STYLE} onClick={(e) => e.stopPropagation()}>
-        <p className="text-sm font-semibold mb-1 break-words" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
-          {entry.name}
+        <EntrySummary entry={entry} defaultCurrency={defaultCurrency} />
+        {step === 'void' ? (
+          <>
+            <p className="text-sm font-semibold mb-1" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
+              Void this entry?
+            </p>
+            <p className="text-xs mb-3 leading-snug" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+              It won’t count in totals but it will stay in the ledger for your records. You can restore it any time.
+            </p>
+            <label className="block text-[11px] uppercase tracking-[0.12em] font-semibold" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+              Reason (optional)
+              <input
+                autoFocus
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && submitVoid()}
+                maxLength={VOID_REASON_MAX}
+                enterKeyHint="done"
+                placeholder="e.g. Refunded by the seller"
+                aria-label="Reason for voiding"
+                className="app-input w-full rounded-xl px-3 py-2.5 mt-1.5 text-sm outline-none normal-case tracking-normal font-normal"
+                style={inputStyle}
+              />
+            </label>
+            <div className="flex gap-2.5 mt-4">
+              <button onClick={() => setStep('choose')} className={secondaryBtn} style={secondaryStyle}>
+                Back
+              </button>
+              <button
+                onClick={submitVoid}
+                className="flex-1 py-2.5 rounded-xl text-sm font-semibold"
+                style={{ background: '#01A99D', color: '#0F1210', fontFamily: 'Manrope' }}
+              >
+                Void
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex flex-col gap-2">
+              {option(Pencil, 'Edit', 'Fix a mistake in the item’s name, quantity, price or date.', onEdit)}
+              {option(
+                Ban,
+                <>
+                  Void <span className="font-medium" style={{ color: '#7C8883' }}>(reversible)</span>
+                </>,
+                'For entries you don’t want counted but want to keep in the ledger for your records e.g. refunds, failed transactions.',
+                () => setStep('void')
+              )}
+            </div>
+            <button onClick={onCancel} className={`w-full mt-4 ${secondaryBtn}`} style={secondaryStyle}>
+              Cancel
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Opens when a voided entry is double-tapped. The reason for voiding can be added or changed here at any time.
+function RestoreEntryModal({ entry, defaultCurrency, onCancel, onRestore, onSaveReason }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  useEffect(() => setEditing(false), [entry && entry.id]);
+  if (!entry) return null;
+
+  const startEditing = () => {
+    setDraft(entry.voidReason || '');
+    setEditing(true);
+  };
+  const save = () => {
+    onSaveReason(tidyReason(draft));
+    setEditing(false);
+  };
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ background: 'rgba(0,0,0,0.6)' }} onClick={onCancel}>
+      <div className="w-full max-w-xs rounded-2xl p-5" style={MODAL_CARD_STYLE} onClick={(e) => e.stopPropagation()}>
+        <EntrySummary entry={entry} defaultCurrency={defaultCurrency} />
+        <p className="text-sm font-semibold mb-1" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
+          Restore this entry?
         </p>
-        <p className="text-xs mb-4" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-          {entry.quantity} {Number(entry.quantity) === 1 ? 'unit' : 'units'}, {currencyOf(entry.currency || defaultCurrency).symbol}
-          {fmt(entry.price)}
+        <p className="text-xs mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+          It will count in totals again.
         </p>
-        <div className="flex flex-col gap-2">
-          {option(Pencil, 'Edit', 'Fix a mistake in the item’s name, quantity, price or date.', onEdit)}
-          {option(
-            Ban,
-            <>
-              Void <span className="font-medium" style={{ color: '#7C8883' }}>(reversible)</span>
-            </>,
-            'For entries you don’t want counted but want to keep in the ledger for your records e.g. refunds, failed transactions.',
-            onVoid
-          )}
+        {/* The pencil opens a box under the line and hides while it's open: Save closes it. */}
+        {entry.voidReason ? (
+          <p className="text-xs break-words" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
+            Reason for voiding: {entry.voidReason}
+            {!editing && (
+              <button
+                onClick={startEditing}
+                aria-label="Edit the reason for voiding"
+                className="relative inline-flex align-middle ml-1.5 -mt-0.5 before:absolute before:-inset-2.5"
+              >
+                <Pencil size={12} color="#01A99D" />
+              </button>
+            )}
+          </p>
+        ) : editing ? (
+          <p className="text-xs font-semibold" style={{ color: '#01A99D', fontFamily: 'Manrope' }}>
+            Add a reason for voiding
+          </p>
+        ) : (
+          <button onClick={startEditing} className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: '#01A99D', fontFamily: 'Manrope' }}>
+            <Pencil size={12} /> Add a reason for voiding
+          </button>
+        )}
+        {editing && (
+          <div className="flex items-center gap-2 rounded-xl px-3 py-2 mt-2" style={inputStyle}>
+            <input
+              autoFocus
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && save()}
+              maxLength={VOID_REASON_MAX}
+              enterKeyHint="done"
+              placeholder="e.g. Refunded by the seller"
+              aria-label="Reason for voiding"
+              className="app-input flex-1 min-w-0 bg-transparent outline-none text-xs"
+              style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}
+            />
+            <button onClick={save} className="text-xs font-semibold px-2.5 py-1 -my-0.5 rounded-full shrink-0" style={{ background: '#01A99D', color: '#0F1210' }}>
+              Save
+            </button>
+          </div>
+        )}
+        <div className="flex gap-2.5 mt-5">
+          <button onClick={onCancel} className="flex-1 py-2.5 rounded-xl text-sm font-medium" style={{ background: 'rgba(245,243,238,0.06)', color: '#F5F3EE', fontFamily: 'Manrope' }}>
+            Keep it void
+          </button>
+          <button onClick={onRestore} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: '#01A99D', color: '#0F1210', fontFamily: 'Manrope' }}>
+            Restore
+          </button>
         </div>
-        <button
-          onClick={onCancel}
-          className="w-full mt-4 py-2.5 rounded-xl text-sm font-medium"
-          style={{ background: 'rgba(245,243,238,0.06)', color: '#F5F3EE', fontFamily: 'Manrope' }}
-        >
-          Cancel
-        </button>
       </div>
     </div>
   );
@@ -2296,6 +2441,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
           total,
           e.currency || ledgerCurrency,
           e.voided ? 'Yes' : 'No',
+          e.voided ? e.voidReason || '' : '',
         ];
       });
   };
@@ -2303,7 +2449,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   // Several ledgers go into one file (with a Ledger column), since browsers often block a burst of separate downloads.
   const downloadLedgersCsv = async (ledgers) => {
     if (!ledgers.length) return;
-    const header = ['Ledger', 'Type', 'Date', 'Time', 'Item', 'Quantity', 'Unit price', 'Total price', 'Currency', 'Void'];
+    const header = ['Ledger', 'Type', 'Date', 'Time', 'Item', 'Quantity', 'Unit price', 'Total price', 'Currency', 'Void', 'Void reason'];
     const rows = [];
     for (const ledger of ledgers) rows.push(...(await ledgerCsvRows(ledger)));
     const csv = [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
@@ -2480,7 +2626,9 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   const searchTerm = searchQuery.trim().toLowerCase();
   const isSearching = searchOpen && searchTerm !== '';
   const visibleEntries = useMemo(
-    () => (isSearching ? entries.filter((e) => e.name.toLowerCase().includes(searchTerm)) : entries),
+    () => (isSearching
+        ? entries.filter((e) => e.name.toLowerCase().includes(searchTerm) || (e.voided && (e.voidReason || '').toLowerCase().includes(searchTerm)))
+        : entries),
     [entries, isSearching, searchTerm]
   );
 
@@ -2538,6 +2686,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
 
   // Active entries are voided from the box that double-tapping opens; this one only restores voided ones. Entries can't be deleted.
   const restoreEntry = () => {
+    // The reason is kept (but not shown), so voiding it again starts from it.
     setEntries((prev) => prev.map((e) => (e.id === restoreEntryId ? { ...e, voided: false } : e)));
     setRestoreEntryId(null);
   };
@@ -2555,8 +2704,17 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   const actionTarget = entries.find((e) => e.id === actionEntryId) || null;
   const editTarget = entries.find((e) => e.id === editEntryId) || null;
 
-  const voidEntry = () => {
-    setEntries((prev) => prev.map((e) => (e.id === actionEntryId ? { ...e, voided: true } : e)));
+  // An empty reason isn't stored.
+  const withVoidReason = (e, reason) => {
+    const { voidReason, ...rest } = e;
+    return reason ? { ...rest, voidReason: reason } : rest;
+  };
+  const saveVoidReason = (reason) => setEntries((prev) => prev.map((e) => (e.id === restoreEntryId ? withVoidReason(e, reason) : e)));
+
+  const voidEntry = (reason) => {
+    setEntries((prev) =>
+      prev.map((e) => (e.id === actionEntryId ? { ...withVoidReason(e, reason), voided: true } : e))
+    );
     setActionEntryId(null);
   };
 
@@ -3323,15 +3481,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
 
         <EditEntryModal entry={editTarget} defaultCurrency={defaultCurrency} onCancel={() => setEditEntryId(null)} onSave={saveEntryEdit} />
 
-        <ConfirmModal
-          open={!!restoreTarget}
-          title={`Restore '${restoreTarget ? restoreTarget.name : ''}'?`}
-          message="If you restore, this entry will be counted in totals again."
-          confirmLabel="Restore"
-          cancelLabel="Keep it void"
-          onCancel={() => setRestoreEntryId(null)}
-          onConfirm={restoreEntry}
-        />
+        <RestoreEntryModal entry={restoreTarget} defaultCurrency={defaultCurrency} onCancel={() => setRestoreEntryId(null)} onRestore={restoreEntry} onSaveReason={saveVoidReason} />
 
         <ConfirmModal
           open={!!itemPendingDelete}
@@ -3631,7 +3781,6 @@ function KeyBtn({ label, onPress, icon, children, muted, small, full }) {
 
 // App-wide styles.
 const GLOBAL_STYLES = `
-  @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap');
   .mono-num { font-family: 'Space Mono', monospace; }
   .item-search::placeholder, .feedback-input::placeholder, .app-input::placeholder { color: #7C8883; opacity: 1; }
   .item-search::placeholder { font-size: 12px; } /* so the whole hint fits on 320px-wide phones */
