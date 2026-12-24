@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
-import { Archive, ArchiveRestore, Search, Check, Delete, Plus, Minus, ChevronDown, ChevronLeft, ChevronRight, Calendar, NotebookText, Settings, Pencil, Trash2, X, Download, AlertTriangle, LogIn, LogOut, UserPlus, RotateCcw, Rocket, Copy, CalendarDays, CalendarRange, CalendarSearch, ArrowUp } from 'lucide-react';
+import { Archive, ArchiveRestore, Ban, Search, Check, Delete, Plus, Minus, ChevronDown, ChevronLeft, ChevronRight, Calendar, NotebookText, Settings, Pencil, Trash2, X, Download, AlertTriangle, LogIn, LogOut, UserPlus, RotateCcw, Rocket, Copy, CalendarDays, CalendarRange, CalendarSearch, ArrowUp } from 'lucide-react';
 
 // Where feedback emails are sent. Set this to your real address.
 const FEEDBACK_EMAIL = 'oge.o.onuora@gmail.com';
@@ -769,39 +769,81 @@ const pad2 = (n) => String(n).padStart(2, '0');
 const toDateInput = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
 // Opens when an active entry is double-tapped (voided ones go to the Restore box instead).
-// Saving overwrites the entry (see saveEntryEdit in LedgerApp). The toggle at the bottom voids it
-// instead; nothing changes until Save.
+// Voiding happens straight away, since it can be undone by restoring.
+function EntryActionsModal({ entry, defaultCurrency, onCancel, onEdit, onVoid }) {
+  if (!entry) return null;
+  const option = (Icon, title, text, onClick) => (
+    <button
+      onClick={onClick}
+      className="w-full flex items-start gap-3 p-3.5 rounded-2xl text-left"
+      style={{ background: 'rgba(245,243,238,0.04)', border: '1px solid rgba(245,243,238,0.1)', fontFamily: 'Manrope' }}
+    >
+      {/* The small offsets centre both icons on the title line. */}
+      <Icon size={18} color="#01A99D" className="shrink-0 mt-px" />
+      <span className="flex-1 min-w-0">
+        <span className="block text-sm font-semibold" style={{ color: '#F5F3EE' }}>
+          {title}
+        </span>
+        <span className="block text-xs mt-0.5 leading-snug" style={{ color: '#7C8883' }}>
+          {text}
+        </span>
+      </span>
+      <ChevronRight size={16} color="#7C8883" className="shrink-0 mt-0.5" />
+    </button>
+  );
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ background: 'rgba(0,0,0,0.6)' }} onClick={onCancel}>
+      <div className="w-full max-w-xs rounded-2xl p-5" style={MODAL_CARD_STYLE} onClick={(e) => e.stopPropagation()}>
+        <p className="text-sm font-semibold mb-1 break-words" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
+          {entry.name}
+        </p>
+        <p className="text-xs mb-4" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+          {entry.quantity} {Number(entry.quantity) === 1 ? 'unit' : 'units'}, {currencyOf(entry.currency || defaultCurrency).symbol}
+          {fmt(entry.price)}
+        </p>
+        <div className="flex flex-col gap-2">
+          {option(Pencil, 'Edit', 'Fix a mistake in the item’s name, quantity, price or date.', onEdit)}
+          {option(
+            Ban,
+            <>
+              Void <span className="font-medium" style={{ color: '#7C8883' }}>(reversible)</span>
+            </>,
+            'For entries you don’t want counted but want to keep in the ledger for your records e.g. refunds, failed transactions.',
+            onVoid
+          )}
+        </div>
+        <button
+          onClick={onCancel}
+          className="w-full mt-4 py-2.5 rounded-xl text-sm font-medium"
+          style={{ background: 'rgba(245,243,238,0.06)', color: '#F5F3EE', fontFamily: 'Manrope' }}
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Opens from Edit in the box above. Saving overwrites the entry (see saveEntryEdit in LedgerApp).
 function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('');
   const [price, setPrice] = useState('');
   const [currency, setCurrency] = useState(defaultCurrency);
   const [date, setDate] = useState('');
-  const [voided, setVoided] = useState(false);
-  const [showVoidInfo, setShowVoidInfo] = useState(false); // the full explanation of void
   const [pickingCurrency, setPickingCurrency] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  const resetFields = () => {
+  useEffect(() => {
+    if (!entry) return;
     setName(entry.name);
     setQuantity(String(entry.quantity));
     setPrice(String(entry.price));
     setCurrency(entry.currency || defaultCurrency);
     setDate(toDateInput(new Date(entryTime(entry))));
-  };
-
-  useEffect(() => {
-    if (!entry) return;
-    resetFields();
-    setVoided(false);
-    setShowVoidInfo(false);
     setPickingCurrency(false);
+    setConfirmDiscard(false);
   }, [entry]);
-
-  // A voided entry can't be edited, so switching to voided puts the fields back as they were.
-  const toggleVoided = () => {
-    if (!voided) resetFields();
-    setVoided(!voided);
-  };
 
   if (!entry) return null;
 
@@ -814,14 +856,27 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
   const amount = parseFloat(price);
   const rawName = name.trim();
   const trimmedName = rawName.charAt(0).toUpperCase() + rawName.slice(1); // capitalised like new items on step 1
-  const valid = trimmedName !== '' && qty > 0 && amount > 0 && date !== '' && date <= today;
   const changed =
-    trimmedName !== entry.name ||
+    rawName !== entry.name ||
     qty !== parseFloat(entry.quantity) ||
     amount !== parseFloat(entry.price) ||
     currency !== (entry.currency || defaultCurrency) ||
     date !== toDateInput(new Date(entryTime(entry)));
-  const canSave = voided || (valid && changed);
+  // What to fix before saving, shown above the buttons.
+  const problem = !rawName
+    ? 'Enter an item name.'
+    : !(qty > 0)
+    ? 'Quantity must be more than 0.'
+    : !(amount > 0)
+    ? 'Total price must be more than 0.'
+    : !date
+    ? 'Choose a date.'
+    : date > today
+    ? 'The date can’t be in the future.'
+    : null;
+  const canSave = !problem && changed;
+  // A stray tap outside the box shouldn't lose edits. (Cancel closes it straight away.)
+  const tapOutside = () => (changed ? setConfirmDiscard(true) : onCancel());
   const cur = currencyOf(currency);
 
   const labelCls = 'block text-[11px] uppercase tracking-[0.12em] font-semibold mb-1.5';
@@ -831,14 +886,13 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
   // The scrollbar's space is always reserved (on both sides, to stay centred), so the box doesn't jump
   // sideways when its height changes and a scrollbar comes or goes.
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.6)', scrollbarGutter: 'stable both-edges' }} onClick={onCancel}>
+    <div className="fixed inset-0 z-50 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.6)', scrollbarGutter: 'stable both-edges' }} onClick={tapOutside}>
       <div className="min-h-full flex items-center justify-center px-6 py-10">
         <div className="w-full max-w-xs rounded-2xl p-5" style={MODAL_CARD_STYLE} onClick={(e) => e.stopPropagation()}>
           <p className="text-sm font-semibold mb-4" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
             Edit entry
           </p>
 
-          <fieldset disabled={voided} className="min-w-0 m-0 p-0 border-0 transition-opacity" style={{ opacity: voided ? 0.35 : 1 }}>
           <label className={labelCls} style={{ color: '#7C8883' }}>
             Item
             <input value={name} onChange={(e) => setName(e.target.value)} className={`${fieldCls} mt-1.5 normal-case tracking-normal font-normal`} style={fieldStyle} />
@@ -890,59 +944,13 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
               style={{ ...fieldStyle, colorScheme: 'dark' }}
             />
           </label>
-          </fieldset>
 
-          <div className="mt-4 pt-3.5 flex items-center gap-3" style={{ borderTop: '1px solid rgba(245,243,238,0.08)' }}>
-            <p className="flex-1 min-w-0 text-xs font-semibold break-words" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
-              {voided ? `Restore '${entry.name}'?` : `Void '${entry.name}'?`}
-            </p>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={voided}
-              aria-label="Void"
-              onClick={toggleVoided}
-              className="relative shrink-0 w-9 h-5 rounded-full transition-colors before:absolute before:-inset-2.5"
-              style={{ background: voided ? '#01A99D' : 'rgba(245,243,238,0.15)' }}
-            >
-              <span
-                className="absolute top-0.5 left-0.5 w-4 h-4 rounded-full transition-transform"
-                style={{ background: '#F5F3EE', transform: voided ? 'translateX(16px)' : 'translateX(0)' }}
-              />
-            </button>
-          </div>
-          <div className="text-[11px] mt-1.5" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-            {voided ? (
-              <p>If you restore, this entry will be counted in totals again.</p>
-            ) : (
-              <>
-                <p>
-                  Ledgers can tell stories. Use void to keep a record of a transaction that was supposed to happen but didn’t work out or shouldn’t count, like...
-                </p>
-                {showVoidInfo && (
-                  <>
-                    <ul className="list-disc pl-4 my-1">
-                      <li>Money you sent that bounced back.</li>
-                      <li>A customer who paid but later got a refund.</li>
-                      <li>An entry you added in the wrong ledger.</li>
-                    </ul>
-                    <p>It will stay in the ledger but will not be counted in totals - and you can restore it at any time.</p>
-                  </>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setShowVoidInfo((open) => !open)}
-                  aria-expanded={showVoidInfo}
-                  className="py-1 font-semibold underline underline-offset-2"
-                  style={{ color: '#01A99D' }}
-                >
-                  {showVoidInfo ? 'Show less' : 'Show more'}
-                </button>
-              </>
-            )}
-          </div>
+          {/* Always one line tall, so the box doesn't change height as this comes and goes. */}
+          <p role="status" className="text-xs mt-3" style={{ minHeight: 16, color: problem ? '#F87171' : '#7C8883', fontFamily: 'Manrope' }}>
+            {problem || (changed ? '' : 'Nothing changed yet.')}
+          </p>
 
-          <div className="flex gap-2.5 mt-4">
+          <div className="flex gap-2.5 mt-3">
             <button
               onClick={onCancel}
               className="flex-1 py-2.5 rounded-xl text-sm font-medium"
@@ -951,7 +959,7 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
               Cancel
             </button>
             <button
-              onClick={() => canSave && onSave(voided ? { voided: true } : { name: trimmedName, quantity: qty, price: amount, currency, date })}
+              onClick={() => canSave && onSave({ name: trimmedName, quantity: qty, price: amount, currency, date })}
               disabled={!canSave}
               className="flex-1 py-2.5 rounded-xl text-sm font-semibold"
               style={{ background: '#01A99D', color: '#0F1210', fontFamily: 'Manrope', opacity: canSave ? 1 : 0.4 }}
@@ -971,6 +979,16 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
             setCurrency(code);
             setPickingCurrency(false);
           }}
+        />
+        <ConfirmModal
+          open={confirmDiscard}
+          title="Discard your changes?"
+          message={`Your edits to '${entry.name}' haven’t been saved.`}
+          confirmLabel="Discard"
+          cancelLabel="Keep editing"
+          confirmDanger
+          onCancel={() => setConfirmDiscard(false)}
+          onConfirm={onCancel}
         />
       </div>
     </div>
@@ -1842,6 +1860,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   const [itemPendingDelete, setItemPendingDelete] = useState(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [restoreEntryId, setRestoreEntryId] = useState(null);
+  const [actionEntryId, setActionEntryId] = useState(null); // the entry whose Edit / Void box is open
   const [editEntryId, setEditEntryId] = useState(null);
   const [showFeedback, setShowFeedback] = useState(false);
   // When feedback goes to a form service (e.g. Formspree), show "sent" or "couldn't send" here.
@@ -2517,34 +2536,35 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
 
   const restoreTarget = entries.find((e) => e.id === restoreEntryId) || null;
 
-  // Active entries are voided from the Edit box; this box only restores voided ones. Entries can't be deleted.
+  // Active entries are voided from the box that double-tapping opens; this one only restores voided ones. Entries can't be deleted.
   const restoreEntry = () => {
     setEntries((prev) => prev.map((e) => (e.id === restoreEntryId ? { ...e, voided: false } : e)));
     setRestoreEntryId(null);
   };
 
-  // Double-tap: voided entries go straight to the Restore box, others to the Edit box.
+  // Double-tap: voided entries go straight to the Restore box, others to the box with Edit and Void.
   // Reads entries through a ref so the callback stays the same and the memoised rows don't all re-render.
   const entriesRef = useRef(entries);
   entriesRef.current = entries;
   const openEntry = useCallback((id) => {
     const entry = entriesRef.current.find((e) => e.id === id);
     if (entry && entry.voided) setRestoreEntryId(id);
-    else setEditEntryId(id);
+    else setActionEntryId(id);
   }, []);
 
+  const actionTarget = entries.find((e) => e.id === actionEntryId) || null;
   const editTarget = entries.find((e) => e.id === editEntryId) || null;
 
+  const voidEntry = () => {
+    setEntries((prev) => prev.map((e) => (e.id === actionEntryId ? { ...e, voided: true } : e)));
+    setActionEntryId(null);
+  };
+
   // Saving overwrites the entry. A new date keeps the original's time of day (never later than now),
-  // and the entry moves to its place in the list.
-  const saveEntryEdit = ({ voided, name, quantity, price, currency, date }) => {
+  // and the entry moves to its place in the list. A new name isn't added to Step 1's items.
+  const saveEntryEdit = ({ name, quantity, price, currency, date }) => {
     const original = editTarget;
     if (!original) return;
-    if (voided) {
-      setEntries((prev) => prev.map((e) => (e.id === original.id ? { ...e, voided: true } : e)));
-      setEditEntryId(null);
-      return;
-    }
     const was = new Date(entryTime(original));
     let at = entryTime(original);
     if (date !== toDateInput(was)) {
@@ -2552,7 +2572,6 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
       at = Math.min(new Date(y, m - 1, d, was.getHours(), was.getMinutes(), was.getSeconds()).getTime(), Date.now());
     }
     setEntries((prev) => prev.map((e) => (e.id === original.id ? { ...e, at, name, quantity, price, currency } : e)).sort(byNewest));
-    setItems((prev) => (prev.includes(name) ? prev : [name, ...prev]));
     setEditEntryId(null);
   };
 
@@ -3290,6 +3309,17 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
             </div>
           </div>
         )}
+
+        <EntryActionsModal
+          entry={actionTarget}
+          defaultCurrency={defaultCurrency}
+          onCancel={() => setActionEntryId(null)}
+          onEdit={() => {
+            setEditEntryId(actionEntryId);
+            setActionEntryId(null);
+          }}
+          onVoid={voidEntry}
+        />
 
         <EditEntryModal entry={editTarget} defaultCurrency={defaultCurrency} onCancel={() => setEditEntryId(null)} onSave={saveEntryEdit} />
 
