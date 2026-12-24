@@ -178,14 +178,14 @@ const EntryRow = memo(function EntryRow({ e, dayKey, showDay, defaultCurrency, d
         <span className="flex-1 font-medium" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
           <span className="inline-flex items-center">
             {e.name}
-            {e.voided && (
-              <span className="ml-1.5 text-[9px] px-1.5 rounded-full uppercase" style={{ background: 'rgba(245,243,238,0.08)', color: '#7C8883' }}>
-                Void
-              </span>
-            )}
             {cur !== defaultCurrency && (
               <span className="ml-1.5 text-[9px] px-1.5 rounded-full uppercase" style={{ background: 'rgba(1,169,157,0.12)', color: '#01A99D' }}>
                 {e.currency}
+              </span>
+            )}
+            {e.voided && (
+              <span className="ml-1.5 text-[9px] px-1.5 rounded-full uppercase" style={{ background: 'rgba(245,243,238,0.08)', color: '#7C8883' }}>
+                Void
               </span>
             )}
           </span>
