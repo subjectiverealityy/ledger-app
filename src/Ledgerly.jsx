@@ -2012,6 +2012,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   const feedbackToast = useTimedToast();
   const [totalsView, setTotalsView] = useState('daily'); // 'daily' | 'summary'
   const [searchOpen, setSearchOpen] = useState(false);
+  const [voidedOnly, setVoidedOnly] = useState(false); // the Voided pill under the ledger's search box
   // Long lists render in chunks (more rows load as you scroll) so big ledgers stay snappy.
   const [rowLimit, setRowLimit] = useState(60);
   const totalsScrollRef = useRef(null);
@@ -2275,6 +2276,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
       // Start at the top of the new list, with no search left over from the last one.
       setSearchOpen(false);
       setSearchQuery('');
+      setVoidedOnly(false);
       setRowLimit(60);
       if (logScrollRef.current) logScrollRef.current.scrollTop = 0;
     } else setScreen(1);
@@ -2625,11 +2627,17 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
 
   const searchTerm = searchQuery.trim().toLowerCase();
   const isSearching = searchOpen && searchTerm !== '';
+  const showVoidedOnly = searchOpen && voidedOnly;
   const visibleEntries = useMemo(
-    () => (isSearching
-        ? entries.filter((e) => e.name.toLowerCase().includes(searchTerm) || (e.voided && (e.voidReason || '').toLowerCase().includes(searchTerm)))
-        : entries),
-    [entries, isSearching, searchTerm]
+    () =>
+      isSearching || showVoidedOnly
+        ? entries.filter(
+            (e) =>
+              (!showVoidedOnly || e.voided) &&
+              (!isSearching || e.name.toLowerCase().includes(searchTerm) || (e.voided && (e.voidReason || '').toLowerCase().includes(searchTerm)))
+          )
+        : entries,
+    [entries, isSearching, showVoidedOnly, searchTerm]
   );
 
   // Rows for the ledger list, with each row's day key and whether it starts a new day.
@@ -2656,7 +2664,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
 
   useEffect(() => {
     setRowLimit(60);
-  }, [searchTerm]);
+  }, [searchTerm, showVoidedOnly]);
 
   const loadMoreOnScroll = (ev, total, setLimit, step) => {
     const t = ev.currentTarget;
@@ -2677,9 +2685,11 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     </button>
   );
 
+  // Closing search also turns off the Voided pill, so the list is never filtered without the search box showing.
   const toggleSearch = () => {
     setSearchOpen((o) => !o);
     setSearchQuery('');
+    setVoidedOnly(false);
   };
 
   const restoreTarget = entries.find((e) => e.id === restoreEntryId) || null;
@@ -3101,19 +3111,37 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                     style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}
                   />
                 </div>
-                {isSearching && (
-                  <p className="text-xs mt-2 px-1 flex flex-wrap gap-x-1.5" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-                    <span>
-                      {visibleEntries.length} {visibleEntries.length === 1 ? 'match' : 'matches'}
-                    </span>
-                    {searchSums.map(([code, total]) => (
-                      <span key={code} className="mono-num" style={{ color: '#01A99D' }}>
-                        {currencyOf(code).symbol}
-                        {fmt(total)}
+                {/* Match count on the left, the Voided pill at the end of the line. */}
+                <div className="flex items-center gap-2.5 mt-2">
+                  {(isSearching || showVoidedOnly) && (
+                    <p className="flex-1 min-w-0 text-xs flex flex-wrap gap-x-1.5" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+                      <span>
+                        {visibleEntries.length} {visibleEntries.length === 1 ? 'match' : 'matches'}
                       </span>
-                    ))}
-                  </p>
-                )}
+                      {searchSums.map(([code, total]) => (
+                        <span key={code} className="mono-num" style={{ color: '#01A99D' }}>
+                          {currencyOf(code).symbol}
+                          {fmt(total)}
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                  <button
+                    onClick={() => {
+                      setVoidedOnly((on) => !on);
+                      if (logScrollRef.current) logScrollRef.current.scrollTop = 0;
+                    }}
+                    aria-pressed={voidedOnly}
+                    className="ml-auto flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 border"
+                    style={
+                      voidedOnly
+                        ? { background: '#01A99D', borderColor: '#01A99D', color: '#0F1210', fontFamily: 'Manrope' }
+                        : { borderColor: 'rgba(245,243,238,0.15)', color: '#7C8883', fontFamily: 'Manrope' }
+                    }
+                  >
+                    {voidedOnly && <Check size={12} strokeWidth={3} />} Voided
+                  </button>
+                </div>
               </div>
             )}
 
@@ -3152,7 +3180,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
 
               {entries.length > 0 && visibleEntries.length === 0 && (
                 <p className="px-4 py-8 text-sm text-center" style={{ color: '#7C8883' }}>
-                  No entries match.
+                  {showVoidedOnly && !isSearching ? 'No voided entries' : 'No entries match.'}
                 </p>
               )}
 
