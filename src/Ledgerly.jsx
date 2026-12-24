@@ -97,7 +97,7 @@ const TIPS = {
   settings: [
     'Manage account and payment information here.',
     <>You can also <strong>download your data for analysis</strong>.</>,
-    <>Click the flower icon (🌷) on the top-left to <strong>send feedback</strong>.</>,
+    <>Scroll down to <strong>send feedback</strong> any time.</>,
   ],
 };
 const TIP_SCREEN = { firstItem: 1, price: 2, quantity: 3, ledger: 4, totals: 5 }; // settings is an overlay, handled separately
@@ -1695,11 +1695,6 @@ function SettingsScreen({
           <TopBar
             title="Settings"
             stepLabel="Account"
-            left={
-              <button onClick={onOpenFeedback} disabled={demo} aria-label="Send feedback" className="w-8 h-8 flex items-center justify-center rounded-full" style={{ background: 'rgba(245,243,238,0.06)' }}>
-                <span style={{ fontSize: '16px', lineHeight: 1 }}>🌷</span>
-              </button>
-            }
             right={
               <button onClick={onClose} aria-label="Close settings" className="w-8 h-8 flex items-center justify-center rounded-full" style={{ background: 'rgba(245,243,238,0.06)' }}>
                 <X size={16} color="#F5F3EE" />
@@ -1798,6 +1793,16 @@ function SettingsScreen({
               </button>
             )}
           </div>
+
+          {/* Feedback */}
+          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Feedback</p>
+          <button
+            onClick={onOpenFeedback}
+            className="w-full flex items-center gap-2 rounded-2xl px-4 py-3 mb-8 text-sm font-medium"
+            style={rowStyle}
+          >
+            <span aria-hidden="true" style={{ fontSize: '14px', lineHeight: 1 }}>🌷</span> Send feedback
+          </button>
 
           {/* Active ledgers */}
           <CollapsibleSection title="Active ledgers">
@@ -2034,8 +2039,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   const [actionEntryId, setActionEntryId] = useState(null); // the entry whose Edit / Void box is open
   const [editEntryId, setEditEntryId] = useState(null);
   const [showFeedback, setShowFeedback] = useState(false);
-  // When feedback goes to a form service (e.g. Formspree), show "sent" or "couldn't send" here.
-  const feedbackToast = useTimedToast();
+  const [feedbackSent, setFeedbackSent] = useState(false); // the feedback box shows its thank-you instead of the form
   const [totalsView, setTotalsView] = useState('daily'); // 'daily' | 'summary'
   const [searchOpen, setSearchOpen] = useState(false);
   const [voidedOnly, setVoidedOnly] = useState(false); // the Voided pill under the ledger's search box
@@ -2639,16 +2643,19 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     setScreen(3);
   };
 
+  const openFeedback = () => {
+    setFeedbackSent(false);
+    setShowFeedback(true);
+  };
+  const closeFeedback = () => setShowFeedback(false);
+
   const sendFeedback = () => {
     const text = feedbackText.trim();
     if (!text) return;
-    const url = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Ledgerly feedback')}&body=${encodeURIComponent(text)}`;
-    window.location.href = url;
-    setShowFeedback(false);
+    // Feedback isn't sent anywhere yet. Post `text` to a form service (e.g. Formspree) here,
+    // and show "couldn't send" in the box if that fails.
     setFeedbackText('');
-    // Placeholder until feedback goes through a form service: the mailto above only opens the email app,
-    // so this can't actually confirm sending yet.
-    feedbackToast.show('Thanks 🌷 Your feedback has been sent.');
+    setFeedbackSent(true);
   };
 
   const searchTerm = searchQuery.trim().toLowerCase();
@@ -3495,34 +3502,54 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         />
 
         {showFeedback && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ background: 'rgba(0,0,0,0.6)' }} onClick={() => setShowFeedback(false)}>
+          <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ background: 'rgba(0,0,0,0.6)' }} onClick={closeFeedback}>
             <div className="w-full max-w-xs rounded-2xl p-5" style={{ background: '#171C19', border: '1px solid rgba(245,243,238,0.1)' }} onClick={(ev) => ev.stopPropagation()}>
-              <p className="text-sm font-semibold mb-1" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
-                Send feedback
-              </p>
-              <p className="text-xs mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-                Tell us what’s working, what isn’t, or what you’d like to see. (You can also send a direct email to oge.o.onuora@gmail.com with your feedback - that’s the creator’s email.)
-              </p>
-              <textarea
-                value={feedbackText}
-                onChange={(ev) => setFeedbackText(ev.target.value)}
-                placeholder="Your feedback"
-                className="feedback-input w-full h-32 rounded-xl px-3 py-2.5 text-sm outline-none mb-3"
-                style={{ background: 'rgba(245,243,238,0.04)', border: '1px solid rgba(245,243,238,0.1)', color: '#F5F3EE', fontFamily: 'Manrope', resize: 'none' }}
-              />
-              <div className="flex gap-2.5">
-                <button onClick={() => setShowFeedback(false)} className="flex-1 py-2.5 rounded-xl text-sm font-medium" style={{ background: 'rgba(245,243,238,0.06)', color: '#F5F3EE', fontFamily: 'Manrope' }}>
-                  Cancel
-                </button>
-                <button
-                  onClick={sendFeedback}
-                  disabled={!feedbackText.trim()}
-                  className="flex-1 py-2.5 rounded-xl text-sm font-semibold"
-                  style={{ background: '#01A99D', color: '#0F1210', fontFamily: 'Manrope', opacity: feedbackText.trim() ? 1 : 0.4 }}
-                >
-                  Send
-                </button>
-              </div>
+              {feedbackSent ? (
+                <div className="flex flex-col items-center text-center">
+                  <div className="w-11 h-11 rounded-full flex items-center justify-center mb-3" style={{ background: 'rgba(1,169,157,0.12)' }}>
+                    <Check size={20} color="#01A99D" strokeWidth={3} />
+                  </div>
+                  <p className="text-sm font-semibold mb-4" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
+                    Thank you for your feedback 🌷
+                  </p>
+                  <button
+                    onClick={closeFeedback}
+                    className="w-full py-2.5 rounded-xl text-sm font-semibold"
+                    style={{ background: '#01A99D', color: '#0F1210', fontFamily: 'Manrope' }}
+                  >
+                    Done
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <p className="text-sm font-semibold mb-1" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
+                    Send feedback
+                  </p>
+                  <p className="text-xs mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+                    Tell us what would make Ledgerly better for you. (Note: The ‘Send’ button won’t work because this is a design demo. Send a direct email to {FEEDBACK_EMAIL} instead.)
+                  </p>
+                  <textarea
+                    value={feedbackText}
+                    onChange={(ev) => setFeedbackText(ev.target.value)}
+                    placeholder={`Type your feedback here then hit ‘Send’ below (Note: The ‘Send’ button won’t work because this is a design demo. Send a direct email to ${FEEDBACK_EMAIL} instead.)`}
+                    className="feedback-input w-full h-32 rounded-xl px-3 py-2.5 text-sm outline-none mb-3"
+                    style={{ background: 'rgba(245,243,238,0.04)', border: '1px solid rgba(245,243,238,0.1)', color: '#F5F3EE', fontFamily: 'Manrope', resize: 'none' }}
+                  />
+                  <div className="flex gap-2.5">
+                    <button onClick={closeFeedback} className="flex-1 py-2.5 rounded-xl text-sm font-medium" style={{ background: 'rgba(245,243,238,0.06)', color: '#F5F3EE', fontFamily: 'Manrope' }}>
+                      Cancel
+                    </button>
+                    <button
+                      onClick={sendFeedback}
+                      disabled={!feedbackText.trim()}
+                      className="flex-1 py-2.5 rounded-xl text-sm font-semibold"
+                      style={{ background: '#01A99D', color: '#0F1210', fontFamily: 'Manrope', opacity: feedbackText.trim() ? 1 : 0.4 }}
+                    >
+                      Send
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -3579,7 +3606,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
               setShowLedgerDownload(true);
             }}
             onRequestDeleteAccount={() => setShowDeleteAccount(true)}
-            onOpenFeedback={() => setShowFeedback(true)}
+            onOpenFeedback={openFeedback}
             demo={demo}
             account={demo ? DEMO_ACCOUNT : account}
             onCreateAccount={() => setEmailFlow('create')}
@@ -3637,10 +3664,6 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
               <Toast bullets={[demoToast.message]} accent={[DEMO_NOTICE]} leaving={demoToast.leaving} />
             )}
           </>
-        )}
-
-        {feedbackToast.message && (
-          <Toast bullets={[feedbackToast.message]} onDismiss={feedbackToast.hide} leaving={feedbackToast.leaving} />
         )}
 
         {(screen === 4 || screen === 5) && !showSettings && (
@@ -3843,6 +3866,7 @@ const GLOBAL_STYLES = `
   .mono-num { font-family: 'Space Mono', monospace; }
   .item-search::placeholder, .feedback-input::placeholder, .app-input::placeholder { color: #7C8883; opacity: 1; }
   .item-search::placeholder { font-size: 12px; } /* so the whole hint fits on 320px-wide phones */
+  .feedback-input::placeholder { font-size: 12px; } /* the demo note has to fit in the box at 320px */
   .item-search:placeholder-shown { text-overflow: ellipsis; }
   * { -webkit-tap-highlight-color: transparent; }
   @keyframes tipIn { from { opacity: 0; margin-top: -8px; } to { opacity: 1; margin-top: 0; } }
