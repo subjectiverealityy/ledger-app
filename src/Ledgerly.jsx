@@ -2134,7 +2134,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
   const [feedbackSent, setFeedbackSent] = useState(false); // the feedback box shows its thank-you instead of the form
   const [totalsView, setTotalsView] = useState('daily'); // 'daily' | 'summary'
   const [searchOpen, setSearchOpen] = useState(false);
-  const [voidedOnly, setVoidedOnly] = useState(false); // the Voided pill under the ledger's search box
+  const [voidedOnly, setVoidedOnly] = useState(false); // the 'Voided only' checkbox under the ledger's search box
   // Long lists render in chunks (more rows load as you scroll) so big ledgers stay snappy.
   const [rowLimit, setRowLimit] = useState(60);
   const totalsScrollRef = useRef(null);
@@ -2837,7 +2837,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     </button>
   );
 
-  // Closing search also turns off the Voided pill, so the list is never filtered without the search box showing.
+  // Closing search also unticks 'Voided only', so the list is never filtered without the search box showing.
   const toggleSearch = () => {
     setSearchOpen((o) => !o);
     setSearchQuery('');
@@ -3262,7 +3262,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                     style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}
                   />
                 </div>
-                {/* Match count on the left, the Voided pill at the end of the line. */}
+                {/* Match count on the left, the 'Voided only' checkbox at the end of the line. */}
                 <div className="flex items-center gap-2.5 mt-2">
                   {(isSearching || showVoidedOnly) && (
                     <p className="flex-1 min-w-0 text-xs flex flex-wrap gap-x-1.5" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
@@ -3281,15 +3281,20 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                       setVoidedOnly((on) => !on);
                       if (logScrollRef.current) logScrollRef.current.scrollTop = 0;
                     }}
-                    aria-pressed={voidedOnly}
-                    className="ml-auto flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 border"
-                    style={
-                      voidedOnly
-                        ? { background: '#01A99D', borderColor: '#01A99D', color: '#0F1210', fontFamily: 'Manrope' }
-                        : { borderColor: 'rgba(245,243,238,0.15)', color: '#7C8883', fontFamily: 'Manrope' }
-                    }
+                    role="checkbox"
+                    aria-checked={voidedOnly}
+                    className="ml-auto flex items-center gap-1.5 text-xs font-medium py-1 pl-1 shrink-0"
+                    style={{ color: voidedOnly ? '#F5F3EE' : '#7C8883', fontFamily: 'Manrope' }}
                   >
-                    {voidedOnly && <Check size={12} strokeWidth={3} />} Voided
+                    {/* The same box as the Download ledgers checkboxes. */}
+                    <span
+                      aria-hidden="true"
+                      className="w-4 h-4 rounded flex items-center justify-center shrink-0"
+                      style={{ background: voidedOnly ? '#01A99D' : 'transparent', border: `1.5px solid ${voidedOnly ? '#01A99D' : 'rgba(245,243,238,0.25)'}` }}
+                    >
+                      {voidedOnly && <Check size={11} color="#0F1210" strokeWidth={3.5} />}
+                    </span>
+                    Voided only
                   </button>
                 </div>
               </div>
