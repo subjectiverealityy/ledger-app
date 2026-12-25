@@ -1247,15 +1247,16 @@ function CurrencyPicker({ open, value, onCancel, onSelect, title = 'Currency for
   );
 }
 
-// Shown once to brand-new users, after the walkthrough: name the first ledger and choose a currency.
+// Shown once to brand-new users, after the walkthrough: name the first ledger, say what it tracks and choose a currency.
 // It can't be dismissed without finishing, so nobody starts with an unnamed ledger.
 function FirstLedgerSetup({ open, initialCurrency, onDone }) {
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState(initialCurrency);
   const [pickingCurrency, setPickingCurrency] = useState(false);
+  const [type, setType] = useState('expenses'); // ledgers track expenses unless set otherwise
   if (!open) return null;
   const ready = name.trim() !== '';
-  const finish = () => ready && onDone(name.trim().replace(/\s+/g, ' '), currency);
+  const finish = () => ready && onDone(name.trim().replace(/\s+/g, ' '), currency, type);
   const c = currencyOf(currency);
   return (
     <>
@@ -1282,6 +1283,28 @@ function FirstLedgerSetup({ open, initialCurrency, onDone }) {
             className="app-input w-full rounded-xl px-3 py-2.5 text-sm outline-none mb-4"
             style={inputStyle}
           />
+
+          <p className="block text-[11px] uppercase tracking-[0.12em] font-semibold mb-1.5" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+            Ledger type
+          </p>
+          {/* The same Income / Expenses choice as each ledger has in Settings, full width here. */}
+          <div role="radiogroup" aria-label="What this ledger tracks" className="flex rounded-xl p-1 mb-4" style={inputStyle}>
+            {LEDGER_TYPES.map((t) => {
+              const on = type === t.id;
+              return (
+                <button
+                  key={t.id}
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setType(t.id)}
+                  className="flex-1 py-1.5 rounded-lg text-sm font-medium"
+                  style={{ background: on ? '#01A99D' : 'transparent', color: on ? '#0F1210' : '#7C8883', fontFamily: 'Manrope' }}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
 
           <p className="block text-[11px] uppercase tracking-[0.12em] font-semibold mb-1.5" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
             Default currency
@@ -2428,9 +2451,9 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     await switchLogger(id, seedCurrency);
   };
 
-  // The first ledger gets the user's name for it, and its currency becomes their default.
-  const finishSetup = (name, code) => {
-    setLoggers((prev) => prev.map((l) => (l.id === activeLoggerId ? { ...l, name } : l)));
+  // The first ledger gets the user's name and type for it, and its currency becomes their default.
+  const finishSetup = (name, code, type) => {
+    setLoggers((prev) => prev.map((l) => (l.id === activeLoggerId ? { ...l, name, type } : l)));
     saveUserCurrency(code); // also means the price step won't ask for a currency
     setDefaultCurrency(code);
     setEntryCurrency(code);
