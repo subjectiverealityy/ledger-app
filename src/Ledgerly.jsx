@@ -3012,7 +3012,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                   else addNewItem();
                 }}
                 enterKeyHint="done"
-                placeholder="Type here to add an item or search items"
+                placeholder="Type here to add or search items"
                 className="item-search flex-1 bg-transparent outline-none text-sm"
                 style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}
               />
@@ -3961,7 +3961,7 @@ function KeyBtn({ label, onPress, icon, children, muted, small, full }) {
 const GLOBAL_STYLES = `
   .mono-num { font-family: 'Space Mono', monospace; }
   .item-search::placeholder, .feedback-input::placeholder, .app-input::placeholder { color: #7C8883; opacity: 1; }
-  .item-search::placeholder { font-size: 12px; } /* so the whole hint fits on 320px-wide phones */
+  .item-search::placeholder { font-size: 13px; } /* as tall as the search icon beside it */
   .feedback-input::placeholder { font-size: 12px; } /* the demo note has to fit in the box at 320px */
   .item-search:placeholder-shown { text-overflow: ellipsis; }
   * { -webkit-tap-highlight-color: transparent; }
