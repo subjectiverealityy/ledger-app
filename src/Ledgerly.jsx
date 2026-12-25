@@ -1720,7 +1720,7 @@ function DemoSettingsModal({ open, onClose }) {
         aria-modal="true"
       >
         <p className="text-xs mb-2" style={{ color: '#01A99D' }}>
-          This page is view-only in the demo. After you close this box, click ‘×’ at the top-right to exit Settings.
+          Settings isn’t available in the demo.
         </p>
         <p className="text-xs mb-2" style={{ color: '#F5F3EE' }}>
           In the real app’s Settings, you can:
@@ -1804,8 +1804,7 @@ function SettingsScreen({
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 pb-10">
-          {/* In the demo, Settings is shown to look at only: a disabled fieldset turns off every control inside it. */}
-          <fieldset disabled={demo} className="min-w-0 m-0 p-0 border-0">
+          <fieldset className="min-w-0 m-0 p-0 border-0">
           {/* Account */}
           <p className="text-xs uppercase tracking-[0.15em] mb-2 mt-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Account</p>
           {!account ? (
@@ -2013,8 +2012,6 @@ function SettingsScreen({
           </fieldset>
         </div>
       </div>
-      {/* Demo: Settings stays dimmed to show it's look-only. Taps and scrolling pass through it. */}
-      {demo && <div aria-hidden="true" className="fixed inset-0 pointer-events-none" style={{ background: 'rgba(0,0,0,0.4)' }} />}
     </div>
   );
 }
@@ -2277,11 +2274,9 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
 
   // ---- App-level settings, walkthrough, data portability ----
   const [showSettings, setShowSettings] = useState(false);
-  // Demo only: the "can't use Settings" pop-up shows each time Settings opens.
-  const [demoSettingsNotice, setDemoSettingsNotice] = useState(false);
-  useEffect(() => {
-    if (demo) setDemoSettingsNotice(showSettings);
-  }, [showSettings]);
+  // The demo has no Settings page: the gear opens a box that explains what the real app's Settings offers.
+  const [demoSettingsOpen, setDemoSettingsOpen] = useState(false);
+  const openSettings = () => (demo ? setDemoSettingsOpen(true) : setShowSettings(true));
 
   const [showWalkthrough, setShowWalkthrough] = useState(false);
   const [walkthroughStep, setWalkthroughStep] = useState(0);
@@ -2997,7 +2992,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
               step={1}
               left={
                 <button
-                  onClick={() => setShowSettings(true)}
+                  onClick={openSettings}
                   aria-label="Settings"
                   className="w-8 h-8 flex items-center justify-center rounded-full"
                   style={{ background: 'rgba(245,243,238,0.06)' }}
@@ -3232,7 +3227,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
               stepLabel="Ledger"
               left={
                 <button
-                  onClick={() => setShowSettings(true)}
+                  onClick={openSettings}
                   aria-label="Settings"
                   className="w-8 h-8 flex items-center justify-center rounded-full"
                   style={{ background: 'rgba(245,243,238,0.06)' }}
@@ -3707,7 +3702,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         />
 
         {/* In the demo, Settings opens to look at, with this explanation on top. Closing it leaves Settings open. */}
-        <DemoSettingsModal open={demo && showSettings && demoSettingsNotice} onClose={() => setDemoSettingsNotice(false)} />
+        <DemoSettingsModal open={demoSettingsOpen} onClose={() => setDemoSettingsOpen(false)} />
 
         {showSettings && (
           <SettingsScreen
