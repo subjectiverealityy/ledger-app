@@ -74,15 +74,15 @@ const currencyOf = (code) =>
 // TIP_SCREEN says which screen each belongs to.
 const TIPS = {
   firstItem: [
-    <>Once you add an item, tap ‘✓’ and you will be able to add its <strong>price</strong> and <strong>quantity</strong>.</>,
+    <>Once you add an item, tap ‘✓’ to add its <strong>price</strong> and <strong>quantity</strong>.</>,
     <><strong>Tip:</strong> Double-tap an item to delete it.</>,
   ],
   quantity: [
-    <>Type a quantity on the keypad or tap ‘+’/‘−’ beside ‘✓’ to <strong>change it by one</strong>.</>,
+    <>Type a quantity on the keypad or tap ‘−’/‘+’ beside ‘✓’ to <strong>change it by one</strong>.</>,
     <><strong>Tip:</strong> ‘00’ and ‘000’ are provided at the right side of the keypad for faster entry.</>,
   ],
   price: [
-    <>Enter the <strong>total price</strong> (not the price for each one). You will add its quantity next.</>,
+    <>Enter the <strong>total price</strong>.</>,
     <>You can <strong>choose a different currency</strong> here.</>,
   ],
   ledger: [
@@ -91,10 +91,10 @@ const TIPS = {
   ],
   totals: [
     <>View your ledger’s daily, monthly and yearly <strong>totals</strong> here.</>,
-    <>You can <strong>jump</strong> to a specific month’s or day’s entries by tapping ‘<span className="underline underline-offset-2">x entries</span>’.</>,
+    <>You can <strong>jump</strong> to a specific day’s or month’s entries by tapping ‘<span className="underline underline-offset-2">x entries</span>’.</>,
   ],
   settings: [
-    <>You can <strong>download ledger data</strong> here.</>,
+    <>You can <strong>download ledgers</strong> here.</>,
     <>Remember to <strong>create an account</strong>.</>,
   ],
 };
@@ -695,10 +695,10 @@ function LoggerSwitcher({
           </p>
         )}
         <p className="text-sm font-semibold mb-1" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
-          Switch between existing ledgers
+          Rename/switch between existing ledgers
         </p>
         <p className="text-xs mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-          You can archive or download them in Settings.
+          You can archive or download ledgers in Settings.
         </p>
         <div className="flex flex-col gap-1.5 max-h-72 overflow-y-auto">
           {loggers.map((l) => {
@@ -3689,8 +3689,8 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
 
         <ConfirmModal
           open={!!itemPendingDelete}
-          title={`Remove '${itemPendingDelete}'?`}
-          message={`It won't show up as a suggestion anymore. Past entries that include '${itemPendingDelete}' will not be deleted.`}
+          title={`Remove ‘${itemPendingDelete}’?`}
+          message={`It won’t show up in the items list/search anymore. Past entries that include ‘${itemPendingDelete}’ will not be deleted.`}
           confirmLabel="Remove"
           onCancel={() => setItemPendingDelete(null)}
           onConfirm={() => deleteItem(itemPendingDelete)}
