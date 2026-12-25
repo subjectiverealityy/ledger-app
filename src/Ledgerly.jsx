@@ -1855,25 +1855,18 @@ function SettingsScreen({
             </>
           )}
 
-          {/* Currency */}
-          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Default currency</p>
-          <p className="text-[11.5px] mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-            New ledgers start with this currency. Existing ledgers keep the currency that you have set for each of them.
-          </p>
+          {/* Feedback */}
+          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Help us improve</p>
           <button
-            onClick={onChangeUserCurrency}
-            className="w-full flex items-center gap-2 rounded-2xl px-4 py-3 mb-8 text-sm font-medium text-left"
+            onClick={onOpenFeedback}
+            className="w-full flex items-center gap-2 rounded-2xl px-4 py-3 mb-8 text-sm font-medium"
             style={rowStyle}
           >
-            <span className="flex-1 min-w-0 truncate">{currencyOf(userCurrency).name}</span>
-            <span className="text-xs shrink-0" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-              {currencyOf(userCurrency).symbol}
-            </span>
-            <ChevronRight size={15} color="#7C8883" className="shrink-0" />
+            <span aria-hidden="true" style={{ fontSize: '14px', lineHeight: 1 }}>🌷</span> Send feedback
           </button>
 
-          {/* Tour */}
-          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Tour</p>
+          {/* How it works */}
+          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>How it works</p>
           <div className="flex flex-col gap-2 mb-8">
             <button
               onClick={onReplayWalkthrough}
@@ -1893,14 +1886,21 @@ function SettingsScreen({
             )}
           </div>
 
-          {/* Feedback */}
-          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Feedback</p>
+          {/* Currency */}
+          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Default currency</p>
+          <p className="text-[11.5px] mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+            New ledgers start with this currency. Existing ledgers keep the currency that you have set for each of them.
+          </p>
           <button
-            onClick={onOpenFeedback}
-            className="w-full flex items-center gap-2 rounded-2xl px-4 py-3 mb-8 text-sm font-medium"
+            onClick={onChangeUserCurrency}
+            className="w-full flex items-center gap-2 rounded-2xl px-4 py-3 mb-8 text-sm font-medium text-left"
             style={rowStyle}
           >
-            <span aria-hidden="true" style={{ fontSize: '14px', lineHeight: 1 }}>🌷</span> Send feedback
+            <span className="flex-1 min-w-0 truncate">{currencyOf(userCurrency).name}</span>
+            <span className="text-xs shrink-0" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+              {currencyOf(userCurrency).symbol}
+            </span>
+            <ChevronRight size={15} color="#7C8883" className="shrink-0" />
           </button>
 
           {/* Active ledgers */}
