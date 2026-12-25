@@ -695,10 +695,11 @@ function LoggerSwitcher({
           </p>
         )}
         <p className="text-sm font-semibold mb-1" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
-          Rename/switch between existing ledgers
+          Your ledgers
         </p>
         <p className="text-xs mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-          You can archive/download ledgers in Settings.
+          Tap a ledger to switch to it, or tap{' '}
+          <Pencil size={12} color="#7C8883" aria-label="the pencil" className="inline-block align-[-1px]" /> to rename it. Archive or download ledgers in Settings.
         </p>
         <div className="flex flex-col gap-1.5 max-h-72 overflow-y-auto">
           {loggers.map((l) => {
@@ -840,7 +841,7 @@ function EntryActionsModal({ entry, defaultCurrency, onCancel, onEdit, onVoid })
       style={{ background: 'rgba(245,243,238,0.04)', border: '1px solid rgba(245,243,238,0.1)', fontFamily: 'Manrope' }}
     >
       {/* The small offsets centre both icons on the title line. */}
-      <Icon size={18} color="#01A99D" className="shrink-0 mt-px" />
+      <Icon size={16} color="#01A99D" className="shrink-0 mt-0.5" />
       <span className="flex-1 min-w-0">
         <span className="block text-sm font-semibold" style={{ color: '#F5F3EE' }}>
           {title}
@@ -897,7 +898,7 @@ function EntryActionsModal({ entry, defaultCurrency, onCancel, onEdit, onVoid })
         ) : (
           <>
             <div className="flex flex-col gap-2">
-              {option(Pencil, 'Edit', 'For fixing a mistake in naming, quantity, price or date.', onEdit)}
+              {option(Pencil, 'Edit', 'For entries with a mistake e.g. wrong name, quantity, price or date.', onEdit)}
               {option(
                 Ban,
                 <>
