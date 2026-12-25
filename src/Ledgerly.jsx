@@ -3026,7 +3026,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                 className="flex items-center justify-center rounded-full shrink-0"
                 style={{ width: 42, height: 42, background: '#01A99D' }}
               >
-                <Plus size={18} color="#0F1210" strokeWidth={3} />
+                <Plus size={18} color="#0F1210" strokeWidth={2.5} />
               </button>
               {showAddChip && (
                 <button
@@ -3283,14 +3283,14 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                 className="flex-1 py-3 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 border"
                 style={{ borderColor: 'rgba(245,243,238,0.15)', color: '#F5F3EE', fontFamily: 'Manrope' }}
               >
-                <Calendar size={16} strokeWidth={2.5} /> View Totals
+                <Calendar size={16} /> View Totals
               </button>
               <button
                 onClick={resetFlow}
                 className="flex-1 py-3 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2"
                 style={{ background: '#01A99D', color: '#0F1210', fontFamily: 'Manrope' }}
               >
-                New Entry <ChevronRight size={16} strokeWidth={3} />
+                New Entry <ChevronRight size={16} />
               </button>
             </div>
 
@@ -3362,14 +3362,14 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                 className={`flex-1 py-3 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 ${totalsView === 'daily' ? '' : 'border'}`}
                 style={totalsView === 'daily' ? { background: '#01A99D', color: '#0F1210', fontFamily: 'Manrope' } : { borderColor: 'rgba(245,243,238,0.15)', color: '#F5F3EE', fontFamily: 'Manrope' }}
               >
-                <CalendarDays size={16} strokeWidth={2.5} /> Daily
+                <CalendarDays size={16} /> Daily
               </button>
               <button
                 onClick={() => setTotalsView('summary')}
                 className={`flex-1 py-3 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 ${totalsView === 'summary' ? '' : 'border'}`}
                 style={totalsView === 'summary' ? { background: '#01A99D', color: '#0F1210', fontFamily: 'Manrope' } : { borderColor: 'rgba(245,243,238,0.15)', color: '#F5F3EE', fontFamily: 'Manrope' }}
               >
-                <CalendarRange size={16} strokeWidth={2.5} /> Monthly &amp; Yearly
+                <CalendarRange size={16} /> Monthly &amp; Yearly
               </button>
             </div>
 
