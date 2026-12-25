@@ -74,25 +74,28 @@ const currencyOf = (code) =>
 // TIP_SCREEN says which screen each belongs to.
 const TIPS = {
   firstItem: [
-    <>Add items in <strong>single units</strong> (you will be asked to add their price and quantity later).</>,
+    <>Once you add an item, tap ‘✓’ and you will be able to add its <strong>price</strong> and <strong>quantity</strong>.</>,
     <><strong>Tip:</strong> Double-tap an item to delete it.</>,
   ],
-  quantity: [<><strong>Tip:</strong> Use ‘00’ or ‘000’ at the<br />right side of the keypad for faster entry.</>],
+  quantity: [
+    <>Type a quantity on the keypad or tap ‘+’/‘−’ beside ‘✓’ to <strong>change it by one</strong>.</>,
+    <><strong>Tip:</strong> ‘00’ and ‘000’ are provided at the right side of the keypad for faster entry.</>,
+  ],
   price: [
-    <>Enter the <strong>total price</strong> (not the unit price).</>,
-    <>You can <strong>choose a different currency</strong> for your current entry here.</>,
+    <>Enter the <strong>total price</strong> (not the price for each one). You will add its quantity next.</>,
+    <>You can <strong>choose a different currency</strong> here.</>,
   ],
   ledger: [
-    <>You can <strong>search past entries</strong> here and <strong>compare per-unit prices</strong>.</>,
+    <>You can <strong>search past entries</strong> here.</>,
     <><strong>Tip:</strong> Double-tap an entry to edit or void it.</>,
   ],
   totals: [
-    'You can see the daily, monthly and yearly totals of your selected ledger here.',
-    <>You can also <strong>jump</strong> to a specific month’s entries or a specific day’s entries.</>,
+    <>View your ledger’s daily, monthly and yearly <strong>totals</strong> here.</>,
+    <>You can <strong>jump</strong> to a specific month’s or day’s entries by tapping ‘<span className="underline underline-offset-2">x entries</span>’.</>,
   ],
   settings: [
-    'Manage account and payment information here.',
-    <>You can <strong>download ledger data</strong> for independent analysis.</>,
+    <>You can <strong>download ledger data</strong> here.</>,
+    <>Remember to <strong>create an account</strong>.</>,
   ],
 };
 const TIP_SCREEN = { firstItem: 1, price: 2, quantity: 3, ledger: 4, totals: 5 }; // settings is an overlay, handled separately
@@ -894,7 +897,7 @@ function EntryActionsModal({ entry, defaultCurrency, onCancel, onEdit, onVoid })
         ) : (
           <>
             <div className="flex flex-col gap-2">
-              {option(Pencil, 'Edit', 'For entries where you want to fix a mistake in its name, quantity, price or date.', onEdit)}
+              {option(Pencil, 'Edit', 'For fixing a mistake in naming, quantity, price or date.', onEdit)}
               {option(
                 Ban,
                 <>
@@ -1322,15 +1325,15 @@ function FirstLedgerSetup({ open, initialCurrency, onDone }) {
 const WALKTHROUGH_SLIDES = [
   {
     title: 'One app, many ledgers',
-    body: "Each ledger keeps its own entries - switch between ledgers any time. All currencies are supported.",
+    body: 'Each ledger can track either income or expenses. All currencies are supported. Switch between ledgers at any time.',
   },
   {
     title: 'Fast entry, few taps',
-    body: 'Built for quick, one-handed use. Pick or add an item, then use the on-screen keypad to enter price and quantity.',
+    body: 'Built for quick, one-handed use. Select or add an item, then use the on-screen keypad to enter its price and quantity.',
   },
   {
-    title: 'Your ledger, your totals',
-    body: 'Every entry lands in your ledger. Made for quick bookkeeping and tracking expenses / income - not to be used as a replacement for accounting.',
+    title: 'Your app, your data',
+    body: 'Download ledgers as a spreadsheet (CSV) to analyse in Excel, Google Sheets, an AI assistant, or any way you like.',
   },
 ];
 
@@ -1785,7 +1788,7 @@ function SettingsScreen({
           {!account ? (
             <>
               <p className="text-[11.5px] mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-                You’re not signed in. You can use the app without an account; if you create one, your current ledgers will be moved into it.
+                You’re not signed in. You can use the app without an account. If you create one, your current ledgers will be moved into it.
               </p>
               <div className="flex flex-col gap-2 mb-8">
                 <button onClick={onCreateAccount} className="w-full flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-medium" style={rowStyle}>
@@ -1968,10 +1971,10 @@ function SettingsScreen({
             <Download size={15} color="#7C8883" /> Download ledgers
           </button>
 
-          {/* Danger zone */}
-          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#F87171', fontFamily: 'Manrope' }}>Danger zone</p>
-          {account ? (
+          {/* Danger zone: only when signed in, since its actions are about the account */}
+          {account && (
             <>
+              <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#F87171', fontFamily: 'Manrope' }}>Danger zone</p>
               <button onClick={onRequestSignOut} className="w-full flex items-center justify-center gap-2 rounded-2xl px-4 py-3 mb-2 text-sm font-medium" style={rowStyle}>
                 <LogOut size={15} color="#7C8883" /> Sign out
               </button>
@@ -1983,11 +1986,6 @@ function SettingsScreen({
                 <AlertTriangle size={15} /> Delete account
               </button>
             </>
-          ) : (
-            <p className="text-[11.5px]" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-              <AlertTriangle size={12} color="#F87171" className="inline-block align-[-1.5px] mr-1" aria-hidden="true" />
-              Your data is not saved to an account. It’s only in this browser, so you could lose it if you clear your browsing data. To save it, create an account.
-            </p>
           )}
           </fieldset>
         </div>
@@ -3016,7 +3014,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                   else addNewItem();
                 }}
                 enterKeyHint="done"
-                placeholder="Type here to add or search items"
+                placeholder="Type here to add/search an item"
                 className="item-search flex-1 bg-transparent outline-none text-sm"
                 style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}
               />
@@ -3293,7 +3291,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                 className="flex-1 py-3 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2"
                 style={{ background: '#01A99D', color: '#0F1210', fontFamily: 'Manrope' }}
               >
-                New Entry <ChevronRight size={16} />
+                Add Entry <ChevronRight size={16} />
               </button>
             </div>
 
@@ -3809,7 +3807,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
           {...(emailFlow === 'create'
             ? {
                 heading: 'Create an account',
-                intro: 'Enter your email. We will send a code to it.',
+                intro: 'Enter your email. A code will be sent to it.',
                 validateEmail: (address) => (accountApi.emailInUse(address) ? 'That email is already linked to an account. Sign in with it instead.' : null),
                 onVerified: createAccount,
               }
