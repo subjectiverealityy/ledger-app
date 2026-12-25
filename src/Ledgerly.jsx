@@ -75,7 +75,7 @@ const currencyOf = (code) =>
 const TIPS = {
   firstItem: [
     <>Once you add an item, tap ‘✓’ to add its <strong>price</strong> and <strong>quantity</strong>.</>,
-    <><strong>Tip:</strong> Double-tap an item to delete it.</>,
+    <><strong>Tip:</strong> Double-tap an item to remove it.</>,
   ],
   quantity: [
     <>Type a quantity on the keypad or tap ‘−’/‘+’ beside ‘✓’ to <strong>change it by one</strong>.</>,
@@ -102,7 +102,7 @@ const TIP_SCREEN = { firstItem: 1, price: 2, quantity: 3, ledger: 4, totals: 5 }
 const DEMO_TIPS = ['firstItem', 'ledger', 'totals'];
 // Shown in the demo's Settings in place of a real account.
 const DEMO_ACCOUNT = { id: 'demo', prefix: 'demo:', emails: [{ address: 'you@example.com', primary: true, addedAt: 0 }] };
-const DEMO_NOTICE ='You can’t add entries in the demo. Switch to the real app to start logging expenses and income.';
+const DEMO_NOTICE = 'You can’t add entries in the demo. Switch to the real app.';
 
 // Intl formatters are slow to create, so build them once and reuse.
 const NUM_FMT = new Intl.NumberFormat('en-NG', { maximumFractionDigits: 2 });
@@ -698,7 +698,7 @@ function LoggerSwitcher({
           Rename/switch between existing ledgers
         </p>
         <p className="text-xs mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-          You can archive or download ledgers in Settings.
+          You can archive/download ledgers in Settings.
         </p>
         <div className="flex flex-col gap-1.5 max-h-72 overflow-y-auto">
           {loggers.map((l) => {
@@ -1688,7 +1688,7 @@ function DemoSettingsModal({ open, onClose }) {
 
   const items = [
     <>
-      Send feedback to the developer,{' '}
+      Send feedback to the developer at{' '}
       <button onClick={copyEmail} className="underline underline-offset-2" style={{ color: '#01A99D' }}>
         {FEEDBACK_EMAIL}
       </button>
@@ -1702,10 +1702,10 @@ function DemoSettingsModal({ open, onClose }) {
       {copied && <span style={{ color: '#01A99D' }}> (copied)</span>}
     </>,
     `Sign up and link up to ${MAX_EMAILS} emails.`,
-    'Archive ledgers, or choose between the ‘income’ or ‘expenses’ type before downloading their data.',
+    'Archive ledgers, or download ledgers after choosing between the ‘income’ or ‘expenses’ type for each of them.',
     'Change your default currency.',
-    'Revisit the introduction or this walkthrough demo.',
-    'Download your ledgers as a spreadsheet (CSV) to analyse them in Excel, Google Sheets or an AI assistant.',
+    'Revisit the intro screens or this walkthrough demo.',
+    'Download your ledgers as a spreadsheet (CSV) to analyse them in Excel, Google Sheets, an AI assistant, or any way you like.',
     'Sign out or delete your account.',
   ];
 
@@ -1873,14 +1873,14 @@ function SettingsScreen({
           </button>
 
           {/* Tour */}
-          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Revisit the tour</p>
+          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Tour</p>
           <div className="flex flex-col gap-2 mb-8">
             <button
               onClick={onReplayWalkthrough}
               className="w-full flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-medium"
               style={{ background: 'rgba(245,243,238,0.04)', border: '1px solid rgba(245,243,238,0.1)', color: '#F5F3EE', fontFamily: 'Manrope' }}
             >
-              <RotateCcw size={15} color="#7C8883" /> See the introduction again
+              <RotateCcw size={15} color="#7C8883" /> Revisit introductory screens
             </button>
             {onOpenDemo && (
               <button
@@ -1888,7 +1888,7 @@ function SettingsScreen({
                 className="w-full flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-medium"
                 style={{ background: 'rgba(245,243,238,0.04)', border: '1px solid rgba(245,243,238,0.1)', color: '#F5F3EE', fontFamily: 'Manrope' }}
               >
-                <Rocket size={15} color="#7C8883" /> View the walkthrough demo
+                <Rocket size={15} color="#7C8883" /> View walkthrough demo
               </button>
             )}
           </div>
@@ -1950,7 +1950,7 @@ function SettingsScreen({
               ))}
               {loggers.length === 1 && (
                 <p className="text-[11.5px] px-1" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-                  You need at least one active ledger. To archive this one, create {archivedLoggers.length ? 'or unarchive ' : ''}another first.
+                  You need at least two active ledgers to archive the ledger above.
                 </p>
               )}
             </div>
@@ -1983,7 +1983,7 @@ function SettingsScreen({
           {/* Data */}
           <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Your data</p>
           <p className="text-[11.5px] mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-            Download your ledgers as a spreadsheet (CSV) to analyse them in Excel, Google Sheets or an AI assistant.
+            Download your ledgers as a spreadsheet (CSV) to analyse them in Excel, Google Sheets, or an AI assistant.
           </p>
           <button
             onClick={onOpenLedgerDownload}
@@ -3685,7 +3685,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         <ConfirmModal
           open={!!itemPendingDelete}
           title={`Remove ‘${itemPendingDelete}’?`}
-          message={`It won’t show up in the items list/search anymore. Past entries that include ‘${itemPendingDelete}’ will not be deleted.`}
+          message={`It won’t show up in your items list or search anymore. Past entries that include ‘${itemPendingDelete}’ will not be deleted.`}
           confirmLabel="Remove"
           onCancel={() => setItemPendingDelete(null)}
           onConfirm={() => deleteItem(itemPendingDelete)}
@@ -3858,7 +3858,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         <ConfirmModal
           open={showSignOutConfirm}
           title="Are you sure?"
-          message="You’ll be able to access your ledgers again when you sign in with any of your linked emails."
+          message="You will be able to access your ledgers again when you sign in with any of your linked emails."
           confirmLabel="Sign out"
           onCancel={() => setShowSignOutConfirm(false)}
           onConfirm={signOut}
@@ -3869,6 +3869,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
           title="Delete your account?"
           message="This permanently deletes every ledger in this account (including archived ones), everything in them and your linked emails. Consider downloading your ledgers first."
           confirmLabel="Delete everything"
+          cancelLabel="Go back"
           confirmDanger
           onCancel={() => setShowDeleteAccount(false)}
           onConfirm={confirmDeleteAccount}
