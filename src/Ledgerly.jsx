@@ -1856,18 +1856,8 @@ function SettingsScreen({
             </>
           )}
 
-          {/* Feedback */}
-          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Help us improve</p>
-          <button
-            onClick={onOpenFeedback}
-            className="w-full flex items-center gap-2 rounded-2xl px-4 py-3 mb-8 text-sm font-medium"
-            style={rowStyle}
-          >
-            <span aria-hidden="true" style={{ fontSize: '14px', lineHeight: 1 }}>🌷</span> Send feedback
-          </button>
-
-          {/* How it works */}
-          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>How it works</p>
+          {/* About */}
+          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>About</p>
           <div className="flex flex-col gap-2 mb-8">
             <button
               onClick={onReplayWalkthrough}
@@ -1886,6 +1876,16 @@ function SettingsScreen({
               </button>
             )}
           </div>
+
+          {/* Feedback */}
+          <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Contact</p>
+          <button
+            onClick={onOpenFeedback}
+            className="w-full flex items-center gap-2 rounded-2xl px-4 py-3 mb-8 text-sm font-medium"
+            style={rowStyle}
+          >
+            <span aria-hidden="true" style={{ fontSize: '14px', lineHeight: 1 }}>🌷</span> Send feedback
+          </button>
 
           {/* Currency */}
           <p className="text-xs uppercase tracking-[0.15em] mb-2" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>Default currency</p>
@@ -1949,11 +1949,6 @@ function SettingsScreen({
                   </div>
                 </div>
               ))}
-              {loggers.length === 1 && (
-                <p className="text-[11.5px] px-1" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
-                  You need at least two active ledgers to archive the ledger above.
-                </p>
-              )}
             </div>
           </CollapsibleSection>
 
