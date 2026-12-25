@@ -895,7 +895,7 @@ function EntryActionsModal({ entry, defaultCurrency, onCancel, onEdit, onVoid })
         ) : (
           <>
             <div className="flex flex-col gap-2">
-              {option(Pencil, 'Edit', 'Fix a mistake in the item’s name, quantity, price or date.', onEdit)}
+              {option(Pencil, 'Edit', 'For entries where you want to fix a mistake in its name, quantity, price or date.', onEdit)}
               {option(
                 Ban,
                 <>
