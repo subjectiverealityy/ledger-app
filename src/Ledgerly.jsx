@@ -699,7 +699,7 @@ function LoggerSwitcher({
         </p>
         <p className="text-xs mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
           Tap a ledger to switch to it, or tap{' '}
-          <Pencil size={12} color="#7C8883" aria-label="the pencil" className="inline-block align-[-1px]" /> to rename it. Archive or download ledgers in Settings.
+          <Pencil size={10} color="#7C8883" aria-label="the pencil" className="inline-block align-[-0.5px]" /> to rename it. Archive or download ledgers in Settings.
         </p>
         <div className="flex flex-col gap-1.5 max-h-72 overflow-y-auto">
           {loggers.map((l) => {
@@ -898,7 +898,7 @@ function EntryActionsModal({ entry, defaultCurrency, onCancel, onEdit, onVoid })
         ) : (
           <>
             <div className="flex flex-col gap-2">
-              {option(Pencil, 'Edit', 'For entries with a mistake e.g. wrong name, quantity, price or date.', onEdit)}
+              {option(Pencil, 'Edit', 'For entries with mistakes in their name, quantity, price or date.', onEdit)}
               {option(
                 Ban,
                 <>
@@ -3857,7 +3857,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         <ConfirmModal
           open={!!emailPendingRemove}
           title={`Remove ${emailPendingRemove || ''}?`}
-          message="If you do, you won’t be able to sign in with this email anymore (unless you link it again later)."
+          message="You will not be able to sign in with this email anymore (unless you link it again later)."
           confirmLabel="Remove"
           onCancel={() => setEmailPendingRemove(null)}
           onConfirm={removeEmail}
@@ -3923,13 +3923,14 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                             onClick={() => setDownloadSelection((prev) => (on ? prev.filter((id) => id !== l.id) : [...prev, l.id]))}
                             role="checkbox"
                             aria-checked={on}
-                            className="flex items-center justify-between px-3 py-2.5 rounded-xl text-left"
+                            className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left"
                             style={{
                               background: on ? 'rgba(1,169,157,0.12)' : 'rgba(245,243,238,0.04)',
                               border: `1px solid ${on ? '#01A99D' : 'rgba(245,243,238,0.1)'}`,
                             }}
                           >
-                            <span className="text-sm" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
+                            {/* Long names wrap (breaking long words if they must) instead of pushing the box off screen. */}
+                            <span className="flex-1 min-w-0 text-sm break-words" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
                               {l.name}
                               {l.archived && <span style={{ color: '#7C8883' }}> (archived)</span>}
                             </span>
