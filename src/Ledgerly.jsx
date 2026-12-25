@@ -74,16 +74,16 @@ const currencyOf = (code) =>
 // TIP_SCREEN says which screen each belongs to.
 const TIPS = {
   firstItem: [
-    <>Once you add an item, tap ‘✓’ to add its <strong>price</strong> and <strong>quantity</strong>.</>,
+    <>Once you add an item, tap the big ‘✓’ button to add its <strong>price</strong> and <strong>quantity</strong>.</>,
     <><strong>Tip:</strong> Double-tap an item to remove it.</>,
   ],
   quantity: [
-    <>Type a quantity on the keypad or tap ‘−’/‘+’ beside ‘✓’ to <strong>change it by one</strong>.</>,
+    <>To <strong>change the quantity by 1</strong>, tap ‘−’/‘+’ beside the big ‘✓’ button.</>,
     <><strong>Tip:</strong> ‘00’ and ‘000’ are provided at the right side of the keypad for faster entry.</>,
   ],
   price: [
-    <>Enter the <strong>total price</strong>.</>,
-    <>You can <strong>choose a different currency</strong> here.</>,
+    <>Remember to enter the <strong>total price</strong>.</>,
+    <><strong>Tip:</strong> ‘00’ and ‘000’ are provided at the right side of the keypad for faster entry.</>,
   ],
   ledger: [
     <>You can <strong>search past entries</strong> here.</>,
@@ -94,7 +94,7 @@ const TIPS = {
     <>You can <strong>jump</strong> to a specific day’s or month’s entries by tapping ‘<span className="underline underline-offset-2">x entries</span>’.</>,
   ],
   settings: [
-    <>You can <strong>download ledgers</strong> here.</>,
+    <>You can <strong>download your ledgers</strong> here.</>,
     <>Remember to <strong>create an account</strong>.</>,
   ],
 };
@@ -695,7 +695,7 @@ function LoggerSwitcher({
           </p>
         )}
         <p className="text-sm font-semibold mb-1" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
-          Your ledgers
+          Switch between ledgers
         </p>
         <p className="text-xs mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
           Tap a ledger to switch to it, or tap{' '}
@@ -999,14 +999,16 @@ function RestoreEntryModal({ entry, defaultCurrency, onCancel, onRestore, onSave
 }
 
 // Opens from Edit in the box above. Saving overwrites the entry (see saveEntryEdit in LedgerApp).
-function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
+// onBack returns to the Edit / Void choices; onCancel (a tap outside, or Discard) closes it.
+function EditEntryModal({ entry, defaultCurrency, onCancel, onBack, onSave }) {
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('');
   const [price, setPrice] = useState('');
   const [currency, setCurrency] = useState(defaultCurrency);
   const [date, setDate] = useState('');
   const [pickingCurrency, setPickingCurrency] = useState(false);
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  // What 'Discard' leads to once confirmed: onCancel (closed by a tap outside) or onBack. null when not asking.
+  const [confirmDiscard, setConfirmDiscard] = useState(null);
 
   useEffect(() => {
     if (!entry) return;
@@ -1016,7 +1018,7 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
     setCurrency(entry.currency || defaultCurrency);
     setDate(toDateInput(new Date(entryTime(entry))));
     setPickingCurrency(false);
-    setConfirmDiscard(false);
+    setConfirmDiscard(null);
   }, [entry]);
 
   if (!entry) return null;
@@ -1049,8 +1051,9 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
     ? 'The date can’t be in the future.'
     : null;
   const canSave = !problem && changed;
-  // A stray tap outside the box shouldn't lose edits. (Cancel closes it straight away.)
-  const tapOutside = () => (changed ? setConfirmDiscard(true) : onCancel());
+  // Unsaved edits are never lost without asking, whether from a stray tap outside the box or from Back.
+  const leaveVia = (leave) => (changed ? setConfirmDiscard(() => leave) : leave());
+  const tapOutside = () => leaveVia(onCancel);
   const cur = currencyOf(currency);
 
   const labelCls = 'block text-[11px] uppercase tracking-[0.12em] font-semibold mb-1.5';
@@ -1126,11 +1129,11 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
 
           <div className="flex gap-2.5 mt-3">
             <button
-              onClick={onCancel}
+              onClick={() => leaveVia(onBack)}
               className="flex-1 py-2.5 rounded-xl text-sm font-medium"
               style={{ background: 'rgba(245,243,238,0.06)', color: '#F5F3EE', fontFamily: 'Manrope' }}
             >
-              Cancel
+              Back
             </button>
             <button
               onClick={() => canSave && onSave({ name: trimmedName, quantity: qty, price: amount, currency, date })}
@@ -1155,14 +1158,14 @@ function EditEntryModal({ entry, defaultCurrency, onCancel, onSave }) {
           }}
         />
         <ConfirmModal
-          open={confirmDiscard}
+          open={!!confirmDiscard}
           title="Discard your changes?"
           message={`Your edits to '${entry.name}' haven’t been saved.`}
           confirmLabel="Discard"
           cancelLabel="Keep editing"
           confirmDanger
-          onCancel={() => setConfirmDiscard(false)}
-          onConfirm={onCancel}
+          onCancel={() => setConfirmDiscard(null)}
+          onConfirm={() => confirmDiscard && confirmDiscard()}
         />
       </div>
     </div>
@@ -1349,7 +1352,7 @@ function FirstLedgerSetup({ open, initialCurrency, onDone }) {
 const WALKTHROUGH_SLIDES = [
   {
     title: 'One app, many ledgers',
-    body: 'Each ledger can track either income or expenses. All currencies are supported. Switch between ledgers at any time.',
+    body: 'Each ledger can track either income or expenses. All currencies are supported. Switch between your ledgers at any time.',
   },
   {
     title: 'Fast entry, few taps',
@@ -3302,7 +3305,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
               </button>
               <button
                 onClick={resetFlow}
-                className="flex-1 py-3 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2"
+                className="flex-1 py-3 rounded-2xl text-sm font-semibold flex items-center justify-center gap-1"
                 style={{ background: '#01A99D', color: '#0F1210', fontFamily: 'Manrope' }}
               >
                 Add Entry <ChevronRight size={16} />
@@ -3674,7 +3677,16 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
           onVoid={voidEntry}
         />
 
-        <EditEntryModal entry={editTarget} defaultCurrency={defaultCurrency} onCancel={() => setEditEntryId(null)} onSave={saveEntryEdit} />
+        <EditEntryModal
+          entry={editTarget}
+          defaultCurrency={defaultCurrency}
+          onCancel={() => setEditEntryId(null)}
+          onBack={() => {
+            setActionEntryId(editEntryId);
+            setEditEntryId(null);
+          }}
+          onSave={saveEntryEdit}
+        />
 
         <RestoreEntryModal entry={restoreTarget} defaultCurrency={defaultCurrency} onCancel={() => setRestoreEntryId(null)} onRestore={restoreEntry} onSaveReason={saveVoidReason} />
 
