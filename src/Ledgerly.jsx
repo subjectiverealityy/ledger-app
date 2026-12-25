@@ -1741,9 +1741,9 @@ function DemoSettingsModal({ open, onClose }) {
   );
 }
 
-// A Settings section whose heading has a caret that hides and shows what's under it. Starts closed.
-function CollapsibleSection({ title, children }) {
-  const [open, setOpen] = useState(false);
+// A Settings section whose heading has a caret that hides and shows what's under it. Starts closed unless startOpen.
+function CollapsibleSection({ title, startOpen = false, children }) {
+  const [open, setOpen] = useState(startOpen);
   return (
     <>
       <button
@@ -1905,7 +1905,7 @@ function SettingsScreen({
           </button>
 
           {/* Active ledgers */}
-          <CollapsibleSection title="Active ledgers">
+          <CollapsibleSection title="Active ledgers" startOpen>
             <p className="text-[11.5px] mb-3" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
               <AlertTriangle size={12} color="#01A99D" className="inline-block align-[-1.5px] mr-1" aria-hidden="true" />
               Set each ledger to ‘Income’ or ‘Expenses’ before you download your data, so the right type shows in the file.
