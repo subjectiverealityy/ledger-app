@@ -119,6 +119,10 @@ const breakable = (text) =>
     .split(',')
     .flatMap((part, i, all) => (i < all.length - 1 ? [part + ',', <wbr key={i} />] : [part]));
 
+// An amount with its currency symbol. The symbol is drawn in Manrope (see currency-symbols.css), even inside
+// Space Mono amounts, so every symbol and code stand-in (CHF, SAR) looks the same everywhere.
+const money = (symbol, amount) => [<span key="sym" className="cur-sym">{symbol}</span>, ...breakable(amount)];
+
 // Picks a text size by length: each step is [most characters, class], the last one catches the rest.
 const sizeFor = (text, steps) => (steps.find(([max]) => text.length <= max) || steps[steps.length - 1])[1];
 // Ledger columns are fixed widths, so these steps are worked out from Space Mono's glyph width (0.6em).
@@ -211,7 +215,7 @@ const EntryRow = memo(function EntryRow({ e, dayKey, showDay, defaultCurrency, d
           </span>
           {e.quantity >= 2 && (
             <span className="block text-[11px] mono-num" style={{ color: '#7C8883' }}>
-              {breakable(currencyOf(cur).symbol + fmt(e.price / e.quantity))}/unit
+              {money(currencyOf(cur).symbol, fmt(e.price / e.quantity))}/unit
             </span>
           )}
           {e.voided && e.voidReason && (
@@ -227,7 +231,7 @@ const EntryRow = memo(function EntryRow({ e, dayKey, showDay, defaultCurrency, d
           className={`w-24 shrink-0 text-right mono-num font-semibold ${sizeFor(priceText, PRICE_COL_SIZES)}`}
           style={{ color: e.voided ? '#7C8883' : '#01A99D' }}
         >
-          {breakable(priceText)}
+          {money(currencyOf(cur).symbol, fmt(e.price))}
         </span>
       </div>
     </div>
@@ -1229,8 +1233,8 @@ function CurrencyPicker({ open, value, onCancel, onSelect, title = 'Currency for
               <span className="text-sm" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
                 {c.name}
               </span>
-              <span className="mono-num text-xs" style={{ color: value === c.code ? '#01A99D' : '#7C8883' }}>
-                {c.code} · {c.symbol}
+              <span className="text-xs" style={{ color: value === c.code ? '#01A99D' : '#7C8883', fontFamily: 'Manrope' }}>
+                {c.symbol}
               </span>
             </button>
           ))}
@@ -1285,8 +1289,8 @@ function FirstLedgerSetup({ open, initialCurrency, onDone }) {
             style={inputStyle}
           >
             <span className="flex-1 min-w-0 truncate">{c.name}</span>
-            <span className="mono-num text-xs shrink-0" style={{ color: '#7C8883' }}>
-              {currency} · {c.symbol}
+            <span className="text-xs shrink-0" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+              {c.symbol}
             </span>
             <ChevronRight size={15} color="#7C8883" className="shrink-0" />
           </button>
@@ -1837,8 +1841,8 @@ function SettingsScreen({
             style={rowStyle}
           >
             <span className="flex-1 min-w-0 truncate">{currencyOf(userCurrency).name}</span>
-            <span className="mono-num text-xs shrink-0" style={{ color: '#7C8883' }}>
-              {userCurrency} · {currencyOf(userCurrency).symbol}
+            <span className="text-xs shrink-0" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+              {currencyOf(userCurrency).symbol}
             </span>
             <ChevronRight size={15} color="#7C8883" className="shrink-0" />
           </button>
@@ -3147,7 +3151,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                   fontSize: fitFontSize(price.length + (currencyOf(entryCurrency).symbol.length * 2) / 3),
                 }}
               >
-                <span style={{ fontSize: '0.667em' }}>{currencyOf(entryCurrency).symbol}</span>
+                <span className="cur-sym" style={{ fontSize: '0.667em' }}>{currencyOf(entryCurrency).symbol}</span>
                 <span>{price}</span>
                 <span className="inline-block w-0.5 ml-0.5 animate-pulse" style={{ height: '0.75em', background: '#01A99D' }} />
               </div>
@@ -3159,7 +3163,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium"
                   style={{ fontFamily: 'Manrope', background: 'rgba(245,243,238,0.05)', color: '#7C8883', border: '1px solid rgba(245,243,238,0.1)' }}
                 >
-                  {entryCurrency} · {currencyOf(entryCurrency).symbol} - change currency
+                  {currencyOf(entryCurrency).symbol} - change currency
                 </button>
                 {entryCurrency !== defaultCurrency && (
                   <button
@@ -3167,7 +3171,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                     className="absolute left-1/2 -translate-x-1/2 top-full mt-2 whitespace-nowrap text-[11px] underline underline-offset-2"
                     style={{ fontFamily: 'Manrope', color: '#7C8883' }}
                   >
-                    Set {entryCurrency} as this ledger's default currency
+                    Set {currencyOf(entryCurrency).symbol} as this ledger's default currency
                   </button>
                 )}
               </div>
@@ -3252,8 +3256,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                       </span>
                       {searchSums.map(([code, total]) => (
                         <span key={code} className="mono-num" style={{ color: '#01A99D' }}>
-                          {currencyOf(code).symbol}
-                          {fmt(total)}
+                          {money(currencyOf(code).symbol, fmt(total))}
                         </span>
                       ))}
                     </p>
@@ -3393,11 +3396,11 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                         </span>
                         <div className="min-w-0 flex flex-col items-end text-right">
                           <span className="mono-num text-sm font-bold" style={{ color: '#01A99D' }}>
-                            {breakable(currencyOf(defaultCurrency).symbol + fmt(y.total))}
+                            {money(currencyOf(defaultCurrency).symbol, fmt(y.total))}
                           </span>
                           {Object.entries(y.otherCurrencies).map(([code, o]) => (
                             <span key={code} className="mono-num text-xs font-semibold" style={{ color: '#01A99D' }}>
-                              {breakable(currencyOf(code).symbol + fmt(o.total))}
+                              {money(currencyOf(code).symbol, fmt(o.total))}
                             </span>
                           ))}
                         </div>
@@ -3434,14 +3437,14 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                                 className={`min-w-0 text-right mono-num font-bold ${sizeFor(currencyOf(defaultCurrency).symbol + fmt(m.total), TOTAL_SIZES)}`}
                                 style={{ color: '#01A99D' }}
                               >
-                                {breakable(currencyOf(defaultCurrency).symbol + fmt(m.total))}
+                                {money(currencyOf(defaultCurrency).symbol, fmt(m.total))}
                               </span>
                             </div>
                             {Object.keys(m.otherCurrencies).length > 0 && (
                               <div className="flex flex-col items-end mt-1">
                                 {Object.entries(m.otherCurrencies).map(([code, o]) => (
                                   <span key={code} className="max-w-full text-right mono-num text-sm font-semibold" style={{ color: '#01A99D' }}>
-                                    {breakable(currencyOf(code).symbol + fmt(o.total))}
+                                    {money(currencyOf(code).symbol, fmt(o.total))}
                                   </span>
                                 ))}
                               </div>
@@ -3500,7 +3503,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                             className={`min-w-0 text-right mono-num font-bold ${sizeFor(currencyOf(defaultCurrency).symbol + fmt(d.total), TOTAL_SIZES)}`}
                             style={{ color: '#01A99D' }}
                           >
-                            {breakable(currencyOf(defaultCurrency).symbol + fmt(d.total))}
+                            {money(currencyOf(defaultCurrency).symbol, fmt(d.total))}
                           </span>
                         </div>
 
@@ -3508,7 +3511,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                           <div className="flex flex-col items-end mt-1">
                             {Object.entries(d.otherCurrencies).map(([code, o]) => (
                               <span key={code} className="max-w-full text-right mono-num text-sm font-semibold" style={{ color: '#01A99D' }}>
-                                {breakable(currencyOf(code).symbol + fmt(o.total))}
+                                {money(currencyOf(code).symbol, fmt(o.total))}
                               </span>
                             ))}
                           </div>

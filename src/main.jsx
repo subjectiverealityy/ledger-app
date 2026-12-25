@@ -10,6 +10,7 @@ import '@fontsource/manrope/700.css';
 import '@fontsource/manrope/800.css';
 import '@fontsource/space-mono/400.css';
 import '@fontsource/space-mono/700.css';
+import './currency-symbols.css'; // after the fonts above, so its currency-symbol faces take priority
 
 installStorage();
 

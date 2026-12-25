@@ -1,0 +1,71 @@
+/*
+ * Currency symbols (₦ ₵ ₹ ₩ € ₱ ₺ ₽ …) come from Noto Sans.
+ * Manrope has none of them, so phones and computers each fell back to a different system font
+ * (Times New Roman on Windows); Space Mono has them but draws them at lowercase height.
+ * These faces join the Manrope and Space Mono families for the Unicode currency block only.
+ * Each one repeats the exact weight of a Fontsource face, so the browser merges them into one font
+ * (a weight range here would make it pick this face alone and draw ordinary letters in a system font).
+ * They are declared after the Fontsource faces, so they're checked first for these characters,
+ * and a file is only downloaded when a page actually shows one of them.
+ */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../node_modules/@fontsource/noto-sans/files/noto-sans-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+20A0-20CF;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('../node_modules/@fontsource/noto-sans/files/noto-sans-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+20A0-20CF;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../node_modules/@fontsource/noto-sans/files/noto-sans-latin-ext-700-normal.woff2') format('woff2');
+  unicode-range: U+20A0-20CF;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../node_modules/@fontsource/noto-sans/files/noto-sans-latin-ext-700-normal.woff2') format('woff2');
+  unicode-range: U+20A0-20CF;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url('../node_modules/@fontsource/noto-sans/files/noto-sans-latin-ext-700-normal.woff2') format('woff2');
+  unicode-range: U+20A0-20CF;
+}
+@font-face {
+  font-family: 'Space Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../node_modules/@fontsource/noto-sans/files/noto-sans-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+20A0-20CF;
+}
+@font-face {
+  font-family: 'Space Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../node_modules/@fontsource/noto-sans/files/noto-sans-latin-ext-700-normal.woff2') format('woff2');
+  unicode-range: U+20A0-20CF;
+}
+
+/* A symbol next to an amount, including codes that stand in for a symbol (CHF, SAR), is drawn in Manrope. */
+.cur-sym {
+  font-family: 'Manrope', sans-serif;
+}

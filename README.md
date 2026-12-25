@@ -8,7 +8,7 @@ An expenses / income logging app prototype: pick an item, enter price and quanti
 - Ledgers can't be deleted one by one, only archived (in Settings). Archived ledgers keep their data, can still be downloaded, and can be unarchived at any time. Deleting an account deletes all of its ledgers.
 - It can be added to a phone's home screen, where it opens full-screen with its own icon (`public/` holds the icons and `manifest.webmanifest`). On iPhone, the home-screen app keeps its data separately from Safari.
 - The built app keeps an offline copy of itself (`public/sw.js`, registered in `src/main.jsx`), so it opens with no or slow internet. When online it checks for a new version for up to 3 seconds on each launch. The offline copy holds only the app's files, never the ledgers; files left over from older versions are removed once a newer version has loaded.
-- The fonts (Manrope, Space Mono) come with the app from the Fontsource packages, so they work offline too.
+- The fonts (Manrope, Space Mono) come with the app from the Fontsource packages, so they work offline too. Currency symbols such as ₦, ₵ and ₹ are drawn with Noto Sans (`src/currency-symbols.css`), so they look the same on every device.
 
 ## Run it
 
