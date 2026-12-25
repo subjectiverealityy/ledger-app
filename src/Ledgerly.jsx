@@ -75,29 +75,24 @@ const currencyOf = (code) =>
 const TIPS = {
   firstItem: [
     <>Add items in <strong>single units</strong> (you will be asked to add their price and quantity later).</>,
-    'A big circle with a ‘✓’ icon will appear after you add your first item. Tap it to add the item’s price and quantity.',
     <><strong>Tip:</strong> Double-tap an item to delete it.</>,
-    <>
-      Tap the ledger’s name at the top to <strong>switch between ledgers</strong>, <strong>create a new ledger</strong>, or <strong>rename ledgers</strong>. You can archive ledgers in Settings.
-    </>,
   ],
-  quantity: [<><strong>Tip:</strong> Use ‘00’ or ‘000’ on the<br />right-hand side of the keypad for faster entry.</>],
+  quantity: [<><strong>Tip:</strong> Use ‘00’ or ‘000’ at the<br />right side of the keypad for faster entry.</>],
   price: [
     <>Enter the <strong>total price</strong> (not the unit price).</>,
-    <>You can <strong>choose a different currency</strong> here or <strong>change the default currency</strong>.</>,
+    <>You can <strong>choose a different currency</strong> for your current entry here.</>,
   ],
   ledger: [
     <>You can <strong>search past entries</strong> here and <strong>compare per-unit prices</strong>.</>,
     <><strong>Tip:</strong> Double-tap an entry to edit or void it.</>,
   ],
   totals: [
-    'Here, you can see the daily, monthly and yearly totals of your selected ledger.',
+    'You can see the daily, monthly and yearly totals of your selected ledger here.',
     <>You can also <strong>jump</strong> to a specific month’s entries or a specific day’s entries.</>,
   ],
   settings: [
     'Manage account and payment information here.',
-    <>You can also <strong>download your data for analysis</strong>.</>,
-    <>Scroll down to <strong>send feedback</strong> any time.</>,
+    <>You can <strong>download ledger data</strong> for independent analysis.</>,
   ],
 };
 const TIP_SCREEN = { firstItem: 1, price: 2, quantity: 3, ledger: 4, totals: 5 }; // settings is an overlay, handled separately
@@ -1245,6 +1240,81 @@ function CurrencyPicker({ open, value, onCancel, onSelect, title = 'Currency for
   );
 }
 
+// Shown once to brand-new users, after the walkthrough: name the first ledger and choose a currency.
+// It can't be dismissed without finishing, so nobody starts with an unnamed ledger.
+function FirstLedgerSetup({ open, initialCurrency, onDone }) {
+  const [name, setName] = useState('');
+  const [currency, setCurrency] = useState(initialCurrency);
+  const [pickingCurrency, setPickingCurrency] = useState(false);
+  if (!open) return null;
+  const ready = name.trim() !== '';
+  const finish = () => ready && onDone(name.trim().replace(/\s+/g, ' '), currency);
+  const c = currencyOf(currency);
+  return (
+    <>
+      <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ background: 'rgba(0,0,0,0.6)' }}>
+        <div className="w-full max-w-xs rounded-2xl p-5" style={{ background: '#171C19', border: '1px solid rgba(245,243,238,0.1)' }}>
+          <p className="text-sm font-semibold mb-1" style={{ color: '#F5F3EE', fontFamily: 'Manrope' }}>
+            Set up your first ledger
+          </p>
+          <p className="text-xs mb-4" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+            Let’s start with one thing you want to track, like your business income, transport spend, or a savings goal. Give it a name below.
+          </p>
+
+          <label htmlFor="first-ledger-name" className="block text-[11px] uppercase tracking-[0.12em] font-semibold mb-1.5" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+            Ledger name
+          </label>
+          <input
+            id="first-ledger-name"
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && finish()}
+            enterKeyHint="done"
+            placeholder="Name e.g. Business Expenses"
+            className="app-input w-full rounded-xl px-3 py-2.5 text-sm outline-none mb-4"
+            style={inputStyle}
+          />
+
+          <p className="block text-[11px] uppercase tracking-[0.12em] font-semibold mb-1.5" style={{ color: '#7C8883', fontFamily: 'Manrope' }}>
+            Default currency
+          </p>
+          <button
+            onClick={() => setPickingCurrency(true)}
+            className="w-full flex items-center gap-2 rounded-xl px-3 py-2.5 mb-5 text-sm text-left"
+            style={inputStyle}
+          >
+            <span className="flex-1 min-w-0 truncate">{c.name}</span>
+            <span className="mono-num text-xs shrink-0" style={{ color: '#7C8883' }}>
+              {currency} · {c.symbol}
+            </span>
+            <ChevronRight size={15} color="#7C8883" className="shrink-0" />
+          </button>
+
+          <button
+            onClick={finish}
+            disabled={!ready}
+            className="w-full py-2.5 rounded-xl text-sm font-semibold"
+            style={{ background: '#01A99D', color: '#0F1210', fontFamily: 'Manrope', opacity: ready ? 1 : 0.4 }}
+          >
+            Start
+          </button>
+        </div>
+      </div>
+      <CurrencyPicker
+        open={pickingCurrency}
+        value={currency}
+        title="Default currency"
+        onCancel={() => setPickingCurrency(false)}
+        onSelect={(code) => {
+          setCurrency(code);
+          setPickingCurrency(false);
+        }}
+      />
+    </>
+  );
+}
+
 const WALKTHROUGH_SLIDES = [
   {
     title: 'One app, many ledgers',
@@ -2027,6 +2097,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
 
   const [defaultCurrency, setDefaultCurrency] = useState('NGN'); // the open ledger's default
   const [userCurrency, setUserCurrency] = useState(null); // chosen on first use; new ledgers start with it
+  const [setupPending, setSetupPending] = useState(false); // brand-new users name their first ledger and pick a currency
   const [entryCurrency, setEntryCurrency] = useState('NGN');
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
 
@@ -2127,12 +2198,16 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
 
       let loggersList = [{ id: 'default', name: 'Ledger 1' }];
       let activeId = 'default';
+      let hadLedgers = false;
 
       try {
         const res = await storage.get('ledgerly-loggers', false);
         if (res && res.value) {
           const parsed = JSON.parse(res.value);
-          if (Array.isArray(parsed) && parsed.length) loggersList = parsed;
+          if (Array.isArray(parsed) && parsed.length) {
+            loggersList = parsed;
+            hadLedgers = true;
+          }
         }
       } catch (e) {}
 
@@ -2150,6 +2225,21 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
         if (resC && resC.value) savedUserCurrency = resC.value;
       } catch (e) {}
       setUserCurrency(savedUserCurrency);
+
+      // First-ledger setup: 'pending' until done. With no record yet, only brand-new users get it
+      // (no intro seen, no ledgers saved); people who used the app before it existed already have their ledgers.
+      if (!demo) {
+        let setup = null;
+        try {
+          const resS = await storage.get('ledgerly-setup', false);
+          if (resS && resS.value) setup = resS.value;
+        } catch (e) {}
+        if (!setup) {
+          setup = seenWalkthrough || hadLedgers ? 'done' : 'pending';
+          storage.set('ledgerly-setup', setup, false).catch(() => {});
+        }
+        setSetupPending(setup === 'pending');
+      }
 
       setLoggers(loggersList);
       setActiveLoggerId(activeId);
@@ -2334,6 +2424,16 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
     setLoggers((prev) => [...prev, { id, name }]);
     setNewLoggerName('');
     await switchLogger(id, seedCurrency);
+  };
+
+  // The first ledger gets the user's name for it, and its currency becomes their default.
+  const finishSetup = (name, code) => {
+    setLoggers((prev) => prev.map((l) => (l.id === activeLoggerId ? { ...l, name } : l)));
+    saveUserCurrency(code); // also means the price step won't ask for a currency
+    setDefaultCurrency(code);
+    setEntryCurrency(code);
+    setSetupPending(false);
+    storage.set('ledgerly-setup', 'done', false).catch(() => {});
   };
 
   // ---- Walkthrough ----
@@ -3057,15 +3157,9 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                 <button
                   onClick={() => setShowCurrencyPicker(true)}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium"
-                  style={{
-                    fontFamily: 'Manrope',
-                    background: entryCurrency !== defaultCurrency ? 'rgba(1,169,157,0.12)' : 'rgba(245,243,238,0.05)',
-                    color: entryCurrency !== defaultCurrency ? '#01A99D' : '#7C8883',
-                    border: `1px solid ${entryCurrency !== defaultCurrency ? 'rgba(1,169,157,0.3)' : 'rgba(245,243,238,0.1)'}`,
-                  }}
+                  style={{ fontFamily: 'Manrope', background: 'rgba(245,243,238,0.05)', color: '#7C8883', border: '1px solid rgba(245,243,238,0.1)' }}
                 >
-                  {entryCurrency} · {currencyOf(entryCurrency).symbol}
-                  {entryCurrency !== defaultCurrency ? ' - not your default' : ' - change currency'}
+                  {entryCurrency} · {currencyOf(entryCurrency).symbol} - change currency
                 </button>
                 {entryCurrency !== defaultCurrency && (
                   <button
@@ -3073,7 +3167,7 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
                     className="absolute left-1/2 -translate-x-1/2 top-full mt-2 whitespace-nowrap text-[11px] underline underline-offset-2"
                     style={{ fontFamily: 'Manrope', color: '#7C8883' }}
                   >
-                    Set {entryCurrency} as this ledger's default
+                    Set {entryCurrency} as this ledger's default currency
                   </button>
                 )}
               </div>
@@ -3702,6 +3796,8 @@ function LedgerApp({ demo = false, onOpenDemo, onExitDemo, storage: accountStora
           setStep={setWalkthroughStep}
           onDismiss={dismissWalkthrough}
         />
+
+        <FirstLedgerSetup open={loaded && setupPending && !showWalkthrough} initialCurrency={userCurrency || defaultCurrency} onDone={finishSetup} />
 
         <EmailCodeModal
           key={emailFlow || 'none'}
