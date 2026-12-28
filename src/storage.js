@@ -1,3 +1,9 @@
+/*!
+ * Ledgerly
+ * Copyright (c) 2026 Ogechukwu Onuora. All rights reserved.
+ * Original source: https://github.com/subjectiverealityy/ledger-app
+ * See the LICENSE file for terms.
+ */
 // The prototype was written for Claude artifacts, which provide `window.storage`.
 // This reproduces that small API on top of localStorage so the app behaves the same
 // in a normal browser. If localStorage is unavailable (private mode, blocked), it

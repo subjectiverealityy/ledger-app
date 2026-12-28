@@ -1,0 +1,17 @@
+Copyright (c) 2026 Ogechukwu Onuora. All rights reserved.
+
+Ledgerly, including its source code, design, text and other files in this
+repository (together, "the Software"), is the property of Ogechukwu Onuora.
+
+You may view the source code on GitHub. No other permission is granted. You
+may not copy, modify, merge, publish, distribute, sublicense, sell or otherwise
+use the Software, in whole or in part, without prior written permission from
+the copyright holder.
+
+Third-party packages and fonts used by the Software (listed in package.json)
+are covered by their own licenses.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR ITS USE.

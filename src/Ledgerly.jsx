@@ -1,3 +1,9 @@
+/*!
+ * Ledgerly
+ * Copyright (c) 2026 Ogechukwu Onuora. All rights reserved.
+ * Original source: https://github.com/subjectiverealityy/ledger-app
+ * See the LICENSE file for terms.
+ */
 import { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
 import { Archive, ArchiveRestore, Ban, Search, Check, Delete, Plus, Minus, ChevronDown, ChevronLeft, ChevronRight, Calendar, NotebookText, Settings, Pencil, Trash2, X, Download, AlertTriangle, LogIn, LogOut, UserPlus, RotateCcw, Rocket, Copy, CalendarDays, CalendarRange, CalendarSearch, ArrowUp } from 'lucide-react';
 

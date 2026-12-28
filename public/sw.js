@@ -1,3 +1,9 @@
+/*!
+ * Ledgerly
+ * Copyright (c) 2026 Ogechukwu Onuora. All rights reserved.
+ * Original source: https://github.com/subjectiverealityy/ledger-app
+ * See the LICENSE file for terms.
+ */
 // Ledgerly's offline cache (service worker).
 //
 // Keeps a copy of the app on the device so it opens even with no or slow internet, or when the

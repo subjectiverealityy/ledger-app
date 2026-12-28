@@ -33,3 +33,7 @@ npm run preview  # serve the build locally
 - Built with React 18, Vite, Tailwind CSS v4 and lucide-react.
 - `src/Ledgerly.jsx` is the whole app. It was written as a Claude artifact that used `window.storage`; `src/storage.js` recreates that small API on top of `localStorage`, so the app code is unchanged.
 - It's a prototype: no tests, accessibility audit or error reporting.
+
+## License
+
+Copyright (c) 2026 Ogechukwu Onuora. All rights reserved. See [LICENSE](LICENSE).

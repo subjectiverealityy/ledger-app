@@ -1,3 +1,9 @@
+/*!
+ * Ledgerly
+ * Copyright (c) 2026 Ogechukwu Onuora. All rights reserved.
+ * Original source: https://github.com/subjectiverealityy/ledger-app
+ * See the LICENSE file for terms.
+ */
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { installStorage } from './storage.js';
